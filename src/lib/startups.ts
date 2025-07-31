@@ -15,6 +15,7 @@ async function fetchAverageScore(startupId: string): Promise<number> {
     .from('startup_ratings')
     .select('score, visibility')
     .eq('startup_id', startupId)
+    .eq('most_recent_from_user', true)
 
   if (error) {
     logger.error('Error fetching ratings for startup', { startupId, error })
@@ -44,6 +45,7 @@ async function fetchDimensionRatings(startupId: string): Promise<{ [dimension: s
     .from('startup_ratings')
     .select('dimension, score, visibility')
     .eq('startup_id', startupId)
+    .eq('most_recent_from_user', true)
 
   if (error) {
     logger.error('Error fetching dimension ratings for startup', { startupId, error })
@@ -91,6 +93,7 @@ async function enrichStartupWithRatingsAndMeta(
     .from('startup_ratings')
     .select('id, dimension, score, comment, user_id, visibility')
     .eq('startup_id', startup.id)
+    .eq('most_recent_from_user', true)
 
   const userRatings = ratingsData?.map(rating => ({
     id: rating.id,

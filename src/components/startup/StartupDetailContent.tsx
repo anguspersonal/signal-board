@@ -263,7 +263,7 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
       )}
 
       {/* Your Involvement - Only show if user is the creator and has involvement data */}
-      {true && (
+      {user && startup.user_id === user.id && startup.your_involvement && (
         <Card>
           <CardHeader>
             <CardTitle>Your Involvement</CardTitle>
@@ -307,6 +307,7 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
                   startupId={startup.id}
                   userId={user.id}
                   onRatingSubmitted={handleRatingSubmitted}
+                  initialRatings={startup.user_ratings?.filter(rating => rating.user_id === user.id)}
                 />
               </div>
             )}

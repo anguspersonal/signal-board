@@ -14,22 +14,43 @@ interface StartupRatingFormProps {
   startupId: string
   userId: string
   onRatingSubmitted?: () => void
+  initialRatings?: Array<{
+    dimension: string
+    score: number
+    comment?: string | null
+    visibility?: 'public' | 'private' | 'inner-circle'
+  }>
 }
 
-export const StartupRatingForm = memo(function StartupRatingForm({ startupId, userId, onRatingSubmitted }: StartupRatingFormProps) {
+export const StartupRatingForm = memo(function StartupRatingForm({ startupId, userId, onRatingSubmitted, initialRatings }: StartupRatingFormProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
-  const [ratings, setRatings] = useState<{
-    [key in RatingDimension]: { score: number; comment: string }
-  }>({
+  
+  // Initialize ratings with initialRatings if provided, otherwise use defaults
+  const defaultRatings = {
     'market-demand': { score: 0, comment: '' },
     'solution-execution': { score: 0, comment: '' },
     'team-founders': { score: 0, comment: '' },
     'business-model': { score: 0, comment: '' },
     'validation-traction': { score: 0, comment: '' },
     'environment-runway': { score: 0, comment: '' }
-  })
-  const [visibility, setVisibility] = useState<'public' | 'private' | 'inner-circle'>('public')
+  }
+  
+  const initialRatingsMap = initialRatings?.reduce((acc, rating) => {
+    acc[rating.dimension as RatingDimension] = { 
+      score: rating.score, 
+      comment: rating.comment ?? '' 
+    }
+    return acc
+  }, { ...defaultRatings }) || defaultRatings
+  
+  const [ratings, setRatings] = useState<{
+    [key in RatingDimension]: { score: number; comment: string }
+  }>(initialRatingsMap)
+  
+  // Initialize visibility with the first initial rating's visibility, or default to 'public'
+  const initialVisibility = initialRatings?.[0]?.visibility || 'public'
+  const [visibility, setVisibility] = useState<'public' | 'private' | 'inner-circle'>(initialVisibility)
 
   const handleScoreChange = (dimension: RatingDimension, score: number) => {
     setRatings(prev => ({
@@ -64,16 +85,19 @@ export const StartupRatingForm = memo(function StartupRatingForm({ startupId, us
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
       )
 
-      // First, delete any existing ratings for this user and startup
-      await supabase
-        .from('startup_ratings')
-        .delete()
-        .eq('startup_id', startupId)
-        .eq('user_id', userId)
-
       // Insert new ratings for each dimension
-      const ratingPromises = Object.entries(ratings).map(([dimension, rating]) =>
-        supabase
+      const ratingPromises = Object.entries(ratings).map(async ([dimension, rating]) => {
+        // Step 1: Mark previous rating as outdated
+        await supabase
+          .from('startup_ratings')
+          .update({ most_recent_from_user: false })
+          .eq('user_id', userId)
+          .eq('startup_id', startupId)
+          .eq('dimension', dimension)
+          .eq('most_recent_from_user', true)
+
+        // Step 2: Insert new rating
+        return supabase
           .from('startup_ratings')
           .insert({
             startup_id: startupId,
@@ -82,8 +106,9 @@ export const StartupRatingForm = memo(function StartupRatingForm({ startupId, us
             score: rating.score,
             comment: rating.comment.trim() || null,
             visibility,
+            most_recent_from_user: true
           })
-      )
+      })
 
       await Promise.all(ratingPromises)
 
@@ -96,6 +121,7 @@ export const StartupRatingForm = memo(function StartupRatingForm({ startupId, us
         'validation-traction': { score: 0, comment: '' },
         'environment-runway': { score: 0, comment: '' }
       })
+      setVisibility('public')
 
       onRatingSubmitted?.()
 
@@ -108,7 +134,7 @@ export const StartupRatingForm = memo(function StartupRatingForm({ startupId, us
   }
 
   const renderStars = (dimension: RatingDimension) => {
-    const currentScore = ratings[dimension].score
+    const currentScore = ratings[dimension]?.score || 0
     return (
       <div className="flex items-center space-x-1">
         {[1, 2, 3, 4, 5].map((score) => (
@@ -195,13 +221,13 @@ export const StartupRatingForm = memo(function StartupRatingForm({ startupId, us
                 </p>
                 {renderStars(key as RatingDimension)}
               </div>
-              <Textarea
-                placeholder={`Add your thoughts on ${label.toLowerCase()}...`}
-                value={ratings[key as RatingDimension].comment}
-                onChange={(e) => handleCommentChange(key as RatingDimension, e.target.value)}
-                rows={2}
-                className="w-full"
-              />
+                             <Textarea
+                 placeholder={`Add your thoughts on ${label.toLowerCase()}...`}
+                 value={ratings[key as RatingDimension]?.comment || ''}
+                 onChange={(e) => handleCommentChange(key as RatingDimension, e.target.value)}
+                 rows={2}
+                 className="w-full"
+               />
             </div>
           ))}
           {error && (
