@@ -11,7 +11,6 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { 
   MoreHorizontal, 
-  Star, 
   MessageCircle, 
   Heart, 
   Bookmark, 
@@ -126,10 +125,30 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
     }
   }
 
+  // Helper function to render stars inline
+  const renderStars = (rating?: number) => {
+    if (!rating) return null
+    
+    const filledStars = Math.round(rating)
+    const stars = []
+    
+    for (let i = 1; i <= 5; i++) {
+      const isFilled = i <= filledStars
+      const colorClass = isFilled ? getRatingColor(rating) : 'text-slate-300'
+      stars.push(
+        <span key={i} className={`inline-block ${colorClass}`}>
+          ★
+        </span>
+      )
+    }
+    
+    return stars
+  }
+
   return (
     <Card 
       className={cn(
-        "cursor-pointer transition-shadow duration-200 w-full hover:shadow-lg",
+        "cursor-pointer transition-all duration-200 w-full hover:shadow-lg hover:bg-muted/10",
         {
           "ring-2 ring-blue-600": selected
         }
@@ -226,6 +245,7 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
       </CardHeader>
 
       <CardContent className="space-y-4">
+        {/* Summary - Close to title for clarity */}
         <p className="line-clamp-2 text-sm text-slate-600">
           {startup.summary || startup.description || 'No summary provided'}
         </p>
@@ -251,74 +271,78 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
           </a>
         )}
 
-        {/* Tags */}
-        {startup.tags && startup.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {startup.tags.slice(0, 3).map(tag => (
-              <Badge key={tag} className="border text-xs">
-                {tag}
-              </Badge>
-            ))}
-            {startup.tags.length > 3 && (
-              <Badge className="border text-xs">
-                +{startup.tags.length - 3} more
-              </Badge>
-            )}
-          </div>
-        )}
-
-        {/* Rating and Action Buttons */}
-        <div className="flex gap-2 items-center justify-between">
-          <div className="flex flex-1 gap-2 items-center min-w-0">
-            <Star className={`flex-shrink-0 h-4 w-4 ${startup.avg_rating ? getRatingColor(startup.avg_rating) : 'text-slate-400'}`} />
-            <span className={`font-medium text-sm truncate ${startup.avg_rating ? getRatingColor(startup.avg_rating) : 'text-slate-400'}`}>
-              {formatRating(startup.avg_rating)}
-            </span>
+        {/* Rating Display - Moved above tags for better hierarchy */}
+        {startup.avg_rating && (
+          <div className="flex gap-2 items-center">
+            <div className="flex gap-1 items-center">
+              <span className={`font-medium text-sm ${getRatingColor(startup.avg_rating)}`}>
+                {formatRating(startup.avg_rating)}
+              </span>
+              <span className="text-slate-400 text-sm">·</span>
+              <div className="flex gap-0.5 items-center">
+                {renderStars(startup.avg_rating)}
+              </div>
+            </div>
             {startup.visibility === 'public' && (
               <span className="flex-shrink-0 text-slate-500 text-xs">
                 ({startup.user_ratings?.length || 0} {startup.user_ratings?.length === 1 ? 'rating' : 'ratings'})
               </span>
             )}
           </div>
+        )}
 
-          <div className="flex flex-shrink-0 gap-1 items-center">
-            {!isOwner && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  handleSaveToggle()
-                }}
-                disabled={loading}
-                className="aria-label h-8 p-0 w-8"
-                aria-label={localStartup.saved ? 'Unsave startup' : 'Save startup'}
-              >
-                <Bookmark className={`fill-current h-4 text-blue-600 w-4 ${localStartup.saved ? '' : 'text-slate-400'}`} />
-              </Button>
+        {/* Tags - Subdued styling */}
+        {startup.tags && startup.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {startup.tags.slice(0, 3).map(tag => (
+              <Badge key={tag} variant="outline" className="text-xs text-muted-foreground border-muted px-2 py-0.5">
+                {tag}
+              </Badge>
+            ))}
+            {startup.tags.length > 3 && (
+              <Badge variant="outline" className="text-xs text-muted-foreground border-muted px-2 py-0.5">
+                +{startup.tags.length - 3} more
+              </Badge>
             )}
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="aria-label h-8 p-0 w-8" 
-              aria-label="Comment on startup"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <MessageCircle className="h-4 text-slate-400 w-4" />
-            </Button>
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="aria-label h-8 p-0 w-8" 
-              aria-label="Like startup"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Heart className="h-4 text-slate-400 w-4" />
-            </Button>
           </div>
+        )}
+
+        {/* Action Buttons */}
+        <div className="flex gap-1 items-center justify-end">
+          {!isOwner && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation()
+                handleSaveToggle()
+              }}
+              disabled={loading}
+              className="aria-label h-8 p-0 w-8"
+              aria-label={localStartup.saved ? 'Unsave startup' : 'Save startup'}
+            >
+              <Bookmark className={`fill-current h-4 text-blue-600 w-4 ${localStartup.saved ? '' : 'text-slate-400'}`} />
+            </Button>
+          )}
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="aria-label h-8 p-0 w-8" 
+            aria-label="Comment on startup"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <MessageCircle className="h-4 text-slate-400 w-4" />
+          </Button>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="aria-label h-8 p-0 w-8" 
+            aria-label="Like startup"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Heart className="h-4 text-slate-400 w-4" />
+          </Button>
         </div>
-
-
       </CardContent>
     </Card>
   )

@@ -36,12 +36,12 @@ interface SideNavigationProps {
 export const SideNavigation = memo(function SideNavigation({ forceCollapsed = false }: SideNavigationProps) {
   const router = useRouter()
   const pathname = usePathname()
-  const [isCollapsed, setIsCollapsed] = useState(false)
+  const [isCollapsed, setIsCollapsed] = useState(true) // Start collapsed by default
   const { selectedStartupId } = useDrawer()
 
   // Use forceCollapsed if provided, otherwise use local state
-  // Also collapse when a startup is selected (drawer is open)
-  const shouldCollapse = forceCollapsed || isCollapsed || !!selectedStartupId
+  // Only collapse when a startup is selected (drawer is open) if we're not already expanded
+  const shouldCollapse = forceCollapsed || isCollapsed || (!!selectedStartupId && isCollapsed)
 
   const handleNavigation = (href: string) => {
     router.push(href)
@@ -49,29 +49,11 @@ export const SideNavigation = memo(function SideNavigation({ forceCollapsed = fa
 
   return (
     <div className={cn(
-      "bg-white border-gray-200 border-r transition-all duration-300 ease-in-out",
+      "bg-white border-gray-200 border-r transition-all duration-300 ease-in-out sticky top-16 h-[calc(100vh-4rem)] flex flex-col",
       shouldCollapse ? "w-16" : "w-64"
     )}>
-      {/* Toggle Button - Only show when not force collapsed and no startup selected */}
-      {!forceCollapsed && !selectedStartupId && (
-        <div className="flex justify-end p-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className="h-8 p-0 w-8"
-          >
-            {isCollapsed ? (
-              <ChevronRight className="h-4 w-4" />
-            ) : (
-              <ChevronLeft className="h-4 w-4" />
-            )}
-          </Button>
-        </div>
-      )}
-
       {/* Navigation Items */}
-      <nav role="navigation" aria-label="Main" className="p-4 space-y-2">
+      <nav role="navigation" aria-label="Main" className="p-4 space-y-2 flex-1 min-h-0">
         {navigationItems.map((item, i) => {
           const isActive = pathname === item.href
           const Icon = item.icon
@@ -120,6 +102,24 @@ export const SideNavigation = memo(function SideNavigation({ forceCollapsed = fa
             </div>
           )
         })}
+
+        {/* Toggle Button - Always visible when not force collapsed */}
+        {!forceCollapsed && (
+          <div className="flex justify-end pt-4 mt-auto">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsCollapsed(!isCollapsed)}
+              className="h-8 p-0 w-8"
+            >
+              {isCollapsed ? (
+                <ChevronRight className="h-4 w-4" />
+              ) : (
+                <ChevronLeft className="h-4 w-4" />
+              )}
+            </Button>
+          </div>
+        )}
       </nav>
     </div>
   )
