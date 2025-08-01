@@ -120,11 +120,12 @@ async function enrichStartupWithRatingsAndMeta(
       userResult,
       engagementsResult
     ] = await Promise.all([
-      // Get all ratings data in one query
+      // Get only most recent ratings data in one query
       supabase
         .from('startup_ratings')
-        .select('id, dimension, score, comment, user_id, visibility')
-        .eq('startup_id', startup.id),
+        .select('id, dimension, score, comment, user_id, visibility, most_recent_from_user')
+        .eq('startup_id', startup.id)
+        .eq('most_recent_from_user', true),
       
       // Get creator info
       supabase
@@ -552,6 +553,7 @@ export async function getAverageRatings(startupId: string): Promise<Record<strin
     .from('startup_ratings')
     .select('dimension, score')
     .eq('startup_id', startupId)
+    .eq('most_recent_from_user', true)
 
   if (error) {
     logger.error('Error fetching dimension ratings for startup', { startupId, error })

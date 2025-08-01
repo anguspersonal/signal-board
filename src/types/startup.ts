@@ -73,6 +73,7 @@ export interface StartupRating {
   comment?: string
   created_at: string
   visibility: 'public' | 'private' | 'inner-circle'
+  most_recent_from_user: boolean
 } 
 
 export interface StartupAccess {
