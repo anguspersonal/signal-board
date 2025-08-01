@@ -137,7 +137,7 @@ export const StartupForm = memo(function StartupForm({ userId }: StartupFormProp
           const fileExtension = fileName?.split('.').pop()
           const finalPath = `${data.id}/logo_${Date.now()}.${fileExtension}`
 
-          console.log('Moving logo from temp path to final path:', { from: logoPath, to: finalPath })
+          // console.log('Moving logo from temp path to final path:', { from: logoPath, to: finalPath })
 
           const { error: moveError } = await supabase.storage
             .from('startup-logos')
@@ -153,7 +153,7 @@ export const StartupForm = memo(function StartupForm({ userId }: StartupFormProp
               .getPublicUrl(finalPath)
 
             if (publicData?.publicUrl) {
-              console.log('Updating startup with final logo URL:', publicData.publicUrl)
+              // console.log('Updating startup with final logo URL:', publicData.publicUrl)
               
               // Update the startup with the new logo URL using the final path
               const { error: updateError } = await supabase
@@ -165,7 +165,7 @@ export const StartupForm = memo(function StartupForm({ userId }: StartupFormProp
                 console.error('Error updating logo URL after file move:', updateError)
                 // Continue with redirect even if logo URL update fails
               } else {
-                console.log('Successfully updated startup with final logo URL')
+                // console.log('Successfully updated startup with final logo URL')
               }
             } else {
               console.error('Failed to get public URL for moved logo file')

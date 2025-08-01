@@ -21,9 +21,9 @@ export const StartupGrid = memo(function StartupGrid({
   selectedStartupId
 }: StartupGridProps) {
   // Debug logging
-  console.log('StartupGrid - onSelectStartup function exists:', !!onSelectStartup)
-  console.log('StartupGrid - selectedStartupId:', selectedStartupId)
-  console.log('StartupGrid - startups count:', startups.length)
+  // console.log('StartupGrid - onSelectStartup function exists:', !!onSelectStartup)
+  // console.log('StartupGrid - selectedStartupId:', selectedStartupId)
+  // console.log('StartupGrid - startups count:', startups.length)
 
   if (startups.length === 0) {
     return (
@@ -49,7 +49,7 @@ export const StartupGrid = memo(function StartupGrid({
             startup={startup} 
             showOwner={showOwner}
             onClick={(id) => {
-              console.log('StartupGrid - StartupCard onClick called with id:', id)
+              // console.log('StartupGrid - StartupCard onClick called with id:', id)
               onSelectStartup?.(id)
             }}
             selected={startup.id === selectedStartupId}

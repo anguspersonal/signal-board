@@ -24,6 +24,7 @@ export const StartupEditForm = memo(function StartupEditForm({ startup, userId }
   const [logoPath, setLogoPath] = useState<string | null>(null)
   const [oldLogoPath, setOldLogoPath] = useState<string | null>(null)
   const [isLogoUploaded, setIsLogoUploaded] = useState(false) // Track if logo was uploaded in this session
+  const [formInitialized, setFormInitialized] = useState(false)
   const [formData, setFormData] = useState({
     name: '',
     summary: '',
@@ -56,7 +57,7 @@ export const StartupEditForm = memo(function StartupEditForm({ startup, userId }
     // Only cleanup if we have a logoPath AND the logo hasn't been successfully uploaded/saved
     // For existing startups, we don't want to delete files that were successfully uploaded
     if (logoPath && !isLogoUploaded) {
-      console.log('Cleaning up unsaved uploaded file:', logoPath)
+      // console.log('Cleaning up unsaved uploaded file:', logoPath)
       const supabase = createBrowserClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -66,7 +67,7 @@ export const StartupEditForm = memo(function StartupEditForm({ startup, userId }
         await supabase.storage
           .from('startup-logos')
           .remove([logoPath])
-        console.log('Successfully cleaned up unsaved file')
+        // console.log('Successfully cleaned up unsaved file')
       } catch (err) {
         console.error('Error cleaning up uploaded files:', err)
       }
@@ -100,6 +101,8 @@ export const StartupEditForm = memo(function StartupEditForm({ startup, userId }
 
   // Initialize form data with startup data
   useEffect(() => {
+    console.log('Initializing form with startup data:', startup)
+    console.log('Startup status:', startup.status, 'Type:', typeof startup.status)
     setFormData({
       name: startup.name || '',
       summary: startup.summary || '',
@@ -108,10 +111,11 @@ export const StartupEditForm = memo(function StartupEditForm({ startup, userId }
       logo_url: startup.logo_url || '',
       website_url: startup.website_url || '',
       visibility: startup.visibility || 'public',
-      status: startup.status || '',
+      status: startup.status ?? '',
       asks_and_opportunities: startup.asks_and_opportunities || '',
       your_involvement: startup.your_involvement || ''
     })
+    setFormInitialized(true)
   }, [startup])
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -284,6 +288,9 @@ export const StartupEditForm = memo(function StartupEditForm({ startup, userId }
       console.log('Logo upload completed successfully')
     }
   }
+
+  // Gate the form rendering
+  if (!formInitialized) return null
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">

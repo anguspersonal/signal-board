@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -71,23 +71,43 @@ export const StatusSelect = memo(function StatusSelect({
   placeholder = "Select status...",
   className = ""
 }: StatusSelectProps) {
+  console.log('StatusSelect received value:', value, 'Type:', typeof value)
+  console.log('StatusSelect value length:', value?.length)
+  console.log('StatusSelect value trimmed:', value?.trim())
   const [isAddingCustom, setIsAddingCustom] = useState(false)
   const [customValue, setCustomValue] = useState('')
-  const [availableStatuses, setAvailableStatuses] = useState<typeof PREDEFINED_STATUSES>([...PREDEFINED_STATUSES])
+
+  // Create extended statuses that include custom values when needed
+  const extendedStatuses = useMemo(() => {
+    const isPredefined = PREDEFINED_STATUSES.some(s => s.value === value)
+    console.log('StatusSelect - isPredefined:', isPredefined, 'for value:', value)
+    console.log('StatusSelect - PREDEFINED_STATUSES values:', PREDEFINED_STATUSES.map(s => s.value))
+
+    if (!isPredefined && value.trim()) {
+      console.log('StatusSelect - adding custom value to dropdown:', value.trim())
+      return [
+        ...PREDEFINED_STATUSES,
+        {
+          value: value.trim(),
+          label: value.trim(),
+          definition: 'Custom status',
+          icon: Plus,
+          color: 'text-gray-600',
+          bgColor: 'bg-gray-50'
+        }
+      ]
+    }
+
+    console.log('StatusSelect - using predefined statuses only')
+    return PREDEFINED_STATUSES
+  }, [value])
+
+  console.log('StatusSelect - extendedStatuses:', extendedStatuses.map(s => s.value))
+  console.log('StatusSelect - current value in extendedStatuses:', extendedStatuses.some(s => s.value === value))
 
   // Add custom status to the list
   const handleAddCustom = () => {
-    if (customValue.trim() && !availableStatuses.some(s => s.value === customValue.trim())) {
-      const newStatus = { 
-        value: customValue.trim(), 
-        label: customValue.trim(), 
-        definition: 'Custom status',
-        icon: Plus,
-        color: 'text-gray-600',
-        bgColor: 'bg-gray-50'
-      }
-      const newStatuses = [...availableStatuses, newStatus]
-      setAvailableStatuses(newStatuses)
+    if (customValue.trim() && !PREDEFINED_STATUSES.some(s => s.value === customValue.trim())) {
       onValueChange(customValue.trim())
       setCustomValue('')
       setIsAddingCustom(false)
@@ -107,6 +127,7 @@ export const StatusSelect = memo(function StatusSelect({
 
   // Handle select change
   const handleSelectChange = (newValue: string) => {
+    console.log('StatusSelect - handleSelectChange called with:', newValue)
     if (newValue === 'add-custom') {
       setIsAddingCustom(true)
     } else {
@@ -121,7 +142,7 @@ export const StatusSelect = memo(function StatusSelect({
            <SelectValue placeholder={placeholder} />
          </SelectTrigger>
         <SelectContent>
-          {availableStatuses.map((status) => {
+          {extendedStatuses.map((status) => {
             const IconComponent = status.icon
             return (
               <SelectItem key={status.value} value={status.value} className="py-3">

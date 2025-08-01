@@ -17,14 +17,14 @@ export function DrawerProvider({ children }: DrawerProviderProps) {
   const [selectedStartupId, setSelectedStartupId] = useState<string | null>(null)
 
   const handleSetSelectedStartupId = (id: string | null) => {
-    console.log('DrawerProvider - setSelectedStartupId called with:', id)
+    // console.log('DrawerProvider - setSelectedStartupId called with:', id)
     if (id === null) console.trace('Trace: Who called setSelectedStartupId(null)?')
     setSelectedStartupId(id)
   }
 
   // Debug logging for state changes - client-only
   useEffect(() => {
-    console.log('DrawerProvider - selectedStartupId state:', selectedStartupId)
+    // console.log('DrawerProvider - selectedStartupId state:', selectedStartupId)
   }, [selectedStartupId])
 
   return (

@@ -50,23 +50,20 @@ export default function UploadLogo({ startupId, onUpload, currentLogoUrl }: Uplo
         const fileName = `logo_${timestamp}.${fileExtension}`
         const filePath = `${startupId}/${fileName}`
 
-        console.log('=== UPLOAD LOGO DEBUG ===')
-        console.log('Startup ID:', startupId)
-        console.log('File path:', filePath)
-        console.log('File details:', { name: file.name, size: file.size, type: file.type })
+        // console.log('=== UPLOAD LOGO DEBUG ===')
+        // console.log('Startup ID:', startupId)
+        // console.log('File path:', filePath)
+        // console.log('File details:', { name: file.name, size: file.size, type: file.type })
 
         setUploading(true)
 
         try {
-            const { data: { user } } = await supabase.auth.getUser()
-            console.log("User in UploadLogo:", user)
-
-            console.log('Attempting upload to:', filePath)
-            console.log('File details:', { name: file.name, size: file.size, type: file.type })
+            // console.log('Attempting upload to:', filePath)
+            // console.log('File details:', { name: file.name, size: file.size, type: file.type })
 
             // First, check if the bucket exists and we have access
-            const { data: buckets, error: bucketError } = await supabase.storage.listBuckets()
-            console.log('Available buckets:', buckets?.map(b => b.name))
+            const { error: bucketError } = await supabase.storage.listBuckets()
+            // console.log('Available buckets:', buckets?.map(b => b.name))
 
             if (bucketError) {
                 console.error('Bucket list error:', bucketError)
@@ -75,7 +72,7 @@ export default function UploadLogo({ startupId, onUpload, currentLogoUrl }: Uplo
                 return
             }
 
-            console.log('Starting file upload to startup-logos bucket...')
+            // console.log('Starting file upload to startup-logos bucket...')
             const { error: uploadError } = await supabase.storage
                 .from('startup-logos')
                 .upload(filePath, file, { upsert: true })
@@ -91,24 +88,24 @@ export default function UploadLogo({ startupId, onUpload, currentLogoUrl }: Uplo
                 return
             }
 
-            console.log('File upload successful! Getting public URL...')
+            // console.log('File upload successful! Getting public URL...')
 
             const { data } = supabase.storage
                 .from('startup-logos')
                 .getPublicUrl(filePath)
 
             if (data?.publicUrl) {
-                console.log('Public URL generated:', data.publicUrl)
+                // console.log('Public URL generated:', data.publicUrl)
                 setUploadedUrl(data.publicUrl)
                 setCurrentFilePath(filePath)
                 
-                console.log('Calling onUpload callback with URL and path...')
+                // console.log('Calling onUpload callback with URL and path...')
                 if (onUpload.length === 2) {
                     (onUpload as (url: string, path?: string) => void)(data.publicUrl, filePath)
                 } else {
                     (onUpload as (url: string) => void)(data.publicUrl)
                 }
-                console.log('Upload process completed successfully')
+                // console.log('Upload process completed successfully')
             } else {
                 console.error('Failed to get public URL for uploaded file')
                 setError('Failed to get public URL. Please try again.')

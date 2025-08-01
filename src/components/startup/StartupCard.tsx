@@ -110,11 +110,11 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
   }
 
   const handleCardClick = () => {
-    console.log('StartupCard - handleCardClick called for startup:', startup.id)
-    console.log('StartupCard - onClick function exists:', !!onClick)
+    // console.log('StartupCard - handleCardClick called for startup:', startup.id)
+   // console.log('StartupCard - onClick function exists:', !!onClick)
     
     if (onClick) {
-      console.log('StartupCard - calling onClick with startup.id:', startup.id)
+      // console.log('StartupCard - calling onClick with startup.id:', startup.id)
       onClick(startup.id)
     } else if (isDesktop) {
       // Open drawer on desktop if no onClick provided
