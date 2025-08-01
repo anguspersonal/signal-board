@@ -273,8 +273,8 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
 
         {/* Rating Display - Moved above tags for better hierarchy */}
         {startup.avg_rating && (
-          <div className="flex gap-2 items-center">
-            <div className="flex gap-1 items-center">
+          <div className="flex gap-2 items-center min-w-0">
+            <div className="flex gap-1 items-center flex-shrink-0">
               <span className={`font-medium text-sm ${getRatingColor(startup.avg_rating)}`}>
                 {formatRating(startup.avg_rating)}
               </span>
@@ -284,7 +284,7 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
               </div>
             </div>
             {startup.visibility === 'public' && (
-              <span className="flex-shrink-0 text-slate-500 text-xs">
+              <span className="text-slate-500 text-xs truncate">
                 ({startup.user_ratings?.length || 0} {startup.user_ratings?.length === 1 ? 'rating' : 'ratings'})
               </span>
             )}

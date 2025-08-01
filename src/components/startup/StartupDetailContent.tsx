@@ -5,12 +5,13 @@ import { StartupWithRatings } from '@/types/startup'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Star, MessageCircle, Heart, Share2, ExternalLink, Edit, Bookmark } from 'lucide-react'
+import { Star, MessageCircle, Heart, Share2, ExternalLink, Edit, Bookmark, Trash2 } from 'lucide-react'
 import Image from 'next/image'
 import { toggleStartupEngagementClient } from '@/lib/startups-client'
 import { StartupRatingForm } from '@/components/StartupRatingForm'
 import ReactMarkdown from 'react-markdown'
 import { StatusBadge } from '@/components/ui/StatusBadge'
+import { getComments, deleteComment, createComment, StartupComment } from '@/lib/comments'
 
 interface StartupDetailContentProps {
   startup: StartupWithRatings
@@ -22,6 +23,10 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
   const [localStartup, setLocalStartup] = useState(startup)
   const [user, setUser] = useState<{ id: string } | null>(null)
   const [showRatingForm, setShowRatingForm] = useState(false)
+  const [comments, setComments] = useState<StartupComment[]>([])
+  const [commentsLoading, setCommentsLoading] = useState(false)
+  const [newComment, setNewComment] = useState('')
+  const [isSubmittingComment, setIsSubmittingComment] = useState(false)
 
   // Get the authenticated user
   useEffect(() => {
@@ -40,6 +45,68 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
     }
     getUser()
   }, [])
+
+  // Fetch comments when component mounts or startup changes
+  useEffect(() => {
+    if (canViewSensitiveData) {
+      const fetchComments = async () => {
+        setCommentsLoading(true)
+        try {
+          const fetchedComments = await getComments(startup.id)
+          setComments(fetchedComments)
+        } catch (error) {
+          console.error('Error fetching comments:', error)
+          // Set empty array on error to prevent UI issues
+          setComments([])
+        } finally {
+          setCommentsLoading(false)
+        }
+      }
+      fetchComments()
+    }
+  }, [startup.id, canViewSensitiveData])
+
+  const handleDeleteComment = async (commentId: string) => {
+    if (!user) return
+    
+    try {
+      const success = await deleteComment(commentId)
+      if (success) {
+        setComments(prev => prev.filter(comment => comment.id !== commentId))
+      }
+    } catch (error) {
+      console.error('Error deleting comment:', error)
+    }
+  }
+
+  const handleCreateComment = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!user || !newComment.trim()) return
+    
+    setIsSubmittingComment(true)
+    try {
+      const createdComment = await createComment({
+        startup_id: startup.id,
+        user_id: user.id,
+        content: newComment.trim()
+      })
+      
+      if (createdComment) {
+        setComments(prev => [createdComment, ...prev]) // Add to beginning since newest first
+        setNewComment('') // Clear the form
+        console.log('Comment created successfully:', createdComment)
+      } else {
+        console.warn('Comment creation returned null - table may not exist')
+        // Show user feedback that the comment system is not available
+        alert('Comment system is not available yet. Please try again later.')
+      }
+    } catch (error) {
+      console.error('Error creating comment:', error)
+      alert('Failed to create comment. Please try again.')
+    } finally {
+      setIsSubmittingComment(false)
+    }
+  }
 
   const handleSaveToggle = async () => {
     if (!user) return
@@ -371,7 +438,85 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-slate-500 text-center py-8">Comments feature coming soon</p>
+            {/* Comment form - only show if user is authenticated */}
+            {user && (
+              <form onSubmit={handleCreateComment} className="mb-6">
+                <div className="space-y-3">
+                  <textarea
+                    value={newComment}
+                    onChange={(e) => setNewComment(e.target.value)}
+                    placeholder="Add a comment..."
+                    className="w-full min-h-[80px] p-3 border border-slate-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    disabled={isSubmittingComment}
+                  />
+                  <div className="flex justify-end">
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={!newComment.trim() || isSubmittingComment}
+                    >
+                      {isSubmittingComment ? 'Posting...' : 'Post Comment'}
+                    </Button>
+                  </div>
+                </div>
+              </form>
+            )}
+
+            {commentsLoading ? (
+              <div className="space-y-4">
+                {[...Array(3)].map((_, i) => (
+                  <div key={i} className="animate-pulse">
+                    <div className="flex items-center space-x-3 mb-2">
+                      <div className="w-8 h-8 bg-gray-200 rounded-full"></div>
+                      <div className="h-4 bg-gray-200 rounded w-24"></div>
+                    </div>
+                    <div className="h-4 bg-gray-200 rounded w-full mb-2"></div>
+                    <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                  </div>
+                ))}
+              </div>
+            ) : comments.length > 0 ? (
+              <div className="space-y-4">
+                {comments.map((comment) => (
+                  <div key={comment.id} className="border rounded-lg p-4 bg-slate-50">
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex items-center space-x-2">
+                        <div className="w-8 h-8 bg-slate-200 rounded-full flex items-center justify-center text-sm font-medium text-slate-600">
+                          {comment.users?.name?.charAt(0)?.toUpperCase() || 'U'}
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-slate-900">
+                            {comment.users?.name || 'Anonymous'}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {new Date(comment.created_at).toLocaleDateString('en-US', {
+                              year: 'numeric',
+                              month: 'short',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })}
+                          </p>
+                        </div>
+                      </div>
+                      {user && comment.user_id === user.id && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteComment(comment.id)}
+                          className="text-slate-400 hover:text-red-500 hover:bg-red-50"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
+                    </div>
+                    <p className="text-slate-700 text-sm whitespace-pre-wrap">{comment.content}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-slate-500 text-center py-8">No comments yet</p>
+            )}
           </CardContent>
         </Card>
       ) : (
