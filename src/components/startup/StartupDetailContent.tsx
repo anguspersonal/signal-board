@@ -115,7 +115,7 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex items-start justify-between">
+      <div className="space-y-4">
         <div className="flex items-center space-x-4">
           {startup.logo_url && (
             <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100">
@@ -144,7 +144,7 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
         </div>
         
         {/* Action buttons */}
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap gap-2">
           {/* Edit button - only show if user is the creator */}
           {user && startup.user_id === user.id && (
             <Button 

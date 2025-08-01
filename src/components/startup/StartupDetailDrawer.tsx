@@ -4,7 +4,7 @@ import React, { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { StartupWithRatings } from '@/types/startup'
 import { Button } from '@/components/ui/button'
-import { X, ArrowUpRightFromSquare, ArrowLeft, Maximize2 } from 'lucide-react'
+import { X, ArrowLeft, Maximize2 } from 'lucide-react'
 import { StartupDetailContent } from './StartupDetailContent'
 
 interface StartupDetailDrawerProps {
