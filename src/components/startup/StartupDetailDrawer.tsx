@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { X, ArrowUpRightFromSquare, ArrowLeft } from 'lucide-react'
 import { StartupDetailContent } from './StartupDetailContent'
-import { useDrawer } from '@/components/DrawerContext'
 
 interface StartupDetailDrawerProps {
   startupId: string
@@ -24,12 +23,11 @@ export function StartupDetailDrawer({
   onClose
 }: StartupDetailDrawerProps) {
   const router = useRouter()
-  const { setSelectedStartupId } = useDrawer()
 
   // Debug logging
-  console.log('StartupDetailDrawer - startupId:', startupId)
-  console.log('StartupDetailDrawer - startup:', startup)
-  console.log('StartupDetailDrawer - canViewSensitiveData:', canViewSensitiveData)
+  // console.log('StartupDetailDrawer - startupId:', startupId)
+  // console.log('StartupDetailDrawer - startup:', startup)
+  // console.log('StartupDetailDrawer - canViewSensitiveData:', canViewSensitiveData)
 
   // Handle escape key
   useEffect(() => {
@@ -49,25 +47,27 @@ export function StartupDetailDrawer({
 
   return (
     <div 
-      className="fixed right-0 top-16 z-40 h-[calc(100vh-4rem)] w-full overflow-hidden border-l border-gray-200 bg-white shadow-xl md:w-[480px]"
+      className="h-full w-full bg-white flex flex-col"
       onClick={(e) => e.stopPropagation()}
       role="dialog"
       aria-modal="true"
       aria-labelledby="drawer-title"
     >
-      {/* Top-left arrow button */}
-      <button
-        onClick={() => setSelectedStartupId(null)}
-        className="absolute left-4 top-4 p-2 rounded-full bg-gray-100 hover:bg-gray-200 focus:outline-none"
-        aria-label="Close Drawer"
-      >
-        <ArrowLeft className="h-5 w-5 text-gray-600" />
-      </button>
-
-      {/* Sticky Header */}
-      <div className="sticky top-0 z-50 border-b border-gray-200 bg-white p-4">
+      {/* Header */}
+      <div className="bg-white p-4 flex-shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
+            {/* Mobile Back Button */}
+            <Button 
+              onClick={onClose} 
+              variant="ghost" 
+              size="sm"
+              className="md:hidden h-8 w-8 p-0"
+              aria-label="Go back"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            
             {startup.logo_url && (
               <div className="h-10 w-10 overflow-hidden rounded-lg bg-gray-100">
                 <Image
@@ -109,11 +109,12 @@ export function StartupDetailDrawer({
             >
               <ArrowUpRightFromSquare className="h-4 w-4" />
             </Button>
+            {/* Desktop Close Button */}
             <Button 
               onClick={onClose} 
               variant="ghost" 
               size="sm"
-              className="h-8 w-8 p-0"
+              className="hidden md:flex h-8 w-8 p-0"
               aria-label="Close drawer"
             >
               <X className="h-4 w-4" />
@@ -122,14 +123,12 @@ export function StartupDetailDrawer({
         </div>
       </div>
 
-      {/* Content */}
-      <div className="h-full overflow-y-auto">
-        <div className="p-4">
-          <StartupDetailContent 
-            startup={startup} 
-            canViewSensitiveData={canViewSensitiveData} 
-          />
-        </div>
+      {/* Content - scrollable area */}
+      <div className="flex-1 overflow-auto px-4 py-6">
+        <StartupDetailContent 
+          startup={startup} 
+          canViewSensitiveData={canViewSensitiveData} 
+        />
       </div>
     </div>
   )

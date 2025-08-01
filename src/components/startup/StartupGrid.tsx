@@ -39,7 +39,7 @@ export const StartupGrid = memo(function StartupGrid({
   return (
     <div 
       className={cn(
-        "grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3 transition-all duration-300",
+        "grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3 transition-all duration-300 px-4",
         className
       )}
     >
