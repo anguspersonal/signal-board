@@ -114,6 +114,25 @@ export async function createComment(commentData: CreateCommentData): Promise<Sta
   try {
     const supabase = createBrowserSupabaseClient()
     
+    // Verify user is authenticated before creating comment
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    
+    if (authError) {
+      console.error('Authentication error:', authError)
+      throw new Error('Authentication failed')
+    }
+    
+    if (!user) {
+      console.error('No authenticated user found')
+      throw new Error('You must be logged in to post comments')
+    }
+    
+    // Verify the user_id in the comment data matches the authenticated user
+    if (commentData.user_id !== user.id) {
+      console.error('User ID mismatch - potential security issue')
+      throw new Error('User ID mismatch')
+    }
+    
     console.log('Attempting to create comment with data:', commentData)
     
     // First, insert the comment without trying to join users
@@ -162,8 +181,10 @@ export async function createComment(commentData: CreateCommentData): Promise<Sta
 
     console.log('Successfully created comment:', data)
 
-    // Now try to get user information separately
+    // Get user information for the comment
     let userData = null
+    
+    // First, try to get user information from the users table (profile)
     try {
       const { data: userResult, error: userError } = await supabase
         .from('users')
@@ -175,7 +196,39 @@ export async function createComment(commentData: CreateCommentData): Promise<Sta
         userData = { name: userResult.name, email: userResult.email }
       }
     } catch (userError) {
-      console.warn('Could not fetch user data for comment:', userError)
+      console.warn('Could not fetch user profile for comment:', userError)
+    }
+    
+    // If no profile data found, create fallback from auth user data
+    if (!userData) {
+      const generateFallbackName = (email: string | undefined): string => {
+        if (!email) return 'User'
+        const emailPart = email.split('@')[0]
+        return emailPart.charAt(0).toUpperCase() + emailPart.slice(1).toLowerCase()
+      }
+      
+      const userName = user.user_metadata?.full_name || 
+                      user.user_metadata?.name || 
+                      generateFallbackName(user.email)
+      
+      userData = { 
+        name: userName,
+        email: user.email || ''
+      }
+      
+      // Optionally, create the user profile if it doesn't exist
+      try {
+        await supabase
+          .from('users')
+          .insert({
+            id: user.id,
+            name: userName,
+            profile_pic_url: user.user_metadata?.avatar_url || null,
+          })
+        console.log('Created user profile for comment user')
+      } catch (profileError) {
+        console.warn('Could not create user profile (may already exist):', profileError)
+      }
     }
 
     // Transform the data to match our interface

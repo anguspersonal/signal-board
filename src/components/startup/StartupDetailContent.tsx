@@ -81,7 +81,18 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
 
   const handleCreateComment = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!user || !newComment.trim()) return
+    
+    // Enhanced authentication checks
+    if (!user) {
+      console.error('Cannot create comment: User not authenticated')
+      // You could show a toast/alert here
+      return
+    }
+    
+    if (!newComment.trim()) {
+      console.error('Cannot create comment: Comment content is empty')
+      return
+    }
     
     setIsSubmittingComment(true)
     try {
@@ -439,7 +450,7 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
           </CardHeader>
           <CardContent>
             {/* Comment form - only show if user is authenticated */}
-            {user && (
+            {user ? (
               <form onSubmit={handleCreateComment} className="mb-6">
                 <div className="space-y-3">
                   <textarea
@@ -460,6 +471,12 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
                   </div>
                 </div>
               </form>
+            ) : (
+              <div className="mb-6 p-4 bg-slate-50 border border-slate-200 rounded-lg text-center">
+                <p className="text-slate-600">
+                  You must be logged in to post comments.
+                </p>
+              </div>
             )}
 
             {commentsLoading ? (

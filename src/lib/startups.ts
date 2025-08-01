@@ -4,145 +4,215 @@ import { StartupBase, StartupWithCreator, StartupWithRatings, StartupFilterOptio
 import { logger } from './logger'
 import { fullStartupFields } from './constants'
 
-// Helper function to fetch average score for a startup
-async function fetchAverageScore(startupId: string): Promise<number> {
-  const supabase = await createClient()
-  
-  // logger.debug('Fetching average rating for startup', { startupId })
-  
-  // First, get all scores for this startup (RLS will filter by visibility)
-  const { data, error } = await supabase
-    .from('startup_ratings')
-    .select('score, visibility')
-    .eq('startup_id', startupId)
+// Common field selectors for consistent querying
+const BASIC_STARTUP_FIELDS = `
+  id,
+  name,
+  summary,
+  description,
+  user_id,
+  website_url,
+  tags,
+  logo_url,
+  visibility,
+  status,
+  created_at
+` as const
 
-  if (error) {
-    logger.error('Error fetching ratings for startup', { startupId, error })
-    return 0
+// Helper function to apply filters to a Supabase query
+function applyFiltersToQuery(
+  query: any, // eslint-disable-line @typescript-eslint/no-explicit-any
+  userId: string,
+  filters: StartupFilterOptions
+) {
+  // Apply visibility filter
+  if (filters.visibility && filters.visibility.length > 0) {
+    query = query.in('visibility', filters.visibility)
   }
 
-  if (!data || data.length === 0) {
-    // logger.debug('No ratings found for startup', { startupId })
-    return 0
+  // Apply user-only filter
+  if (filters.userOnly) {
+    query = query.eq('user_id', userId)
+  } else {
+    // Default behavior: include public startups and user's own startups
+    query = query.or(`visibility.eq.public,user_id.eq.${userId}`)
   }
 
-  // Calculate average manually (RLS already filtered visible ratings)
-  const scores = data.map(rating => rating.score).filter(score => score !== null)
-  const averageScore = scores.length > 0 ? scores.reduce((sum, score) => sum + score, 0) / scores.length : 0
-  
-  // logger.debug('Startup ratings calculated', { startupId, ratingsCount: scores.length, averageScore })
-  
-  // Return the average score (1-5 scale)
-  return Math.round(averageScore * 10) / 10
+  // Apply tags filter
+  if (filters.tags && filters.tags.length > 0) {
+    // Filter startups that contain any of the specified tags
+    query = query.overlaps('tags', filters.tags)
+  }
+
+  // Apply status filter
+  if (filters.status && filters.status.length > 0) {
+    query = query.in('status', filters.status)
+  }
+
+  // Apply sorting
+  const sortBy = filters.sortBy || 'created_at'
+  const sortOrder = filters.sortOrder || 'desc'
+  query = query.order(sortBy, { ascending: sortOrder === 'asc' })
+
+  return query
 }
 
-// Helper function to fetch dimension ratings for a startup
-async function fetchDimensionRatings(startupId: string): Promise<{ [dimension: string]: { avg: number; count: number } }> {
+// Helper function to get accessible startup IDs for a user
+async function getAccessibleStartupIds(userId: string): Promise<string[]> {
   const supabase = await createClient()
-  
-  const { data, error } = await supabase
-    .from('startup_ratings')
-    .select('dimension, score, visibility')
-    .eq('startup_id', startupId)
+  const { data: accessData, error: accessError } = await supabase
+    .from('startup_access')
+    .select('startup_id')
+    .eq('user_id', userId)
 
-  if (error) {
-    logger.error('Error fetching dimension ratings for startup', { startupId, error })
-    return {}
+  if (accessError || !accessData) {
+    return []
   }
 
-  if (!data || data.length === 0) {
-    return {}
-  }
-
-  // Group by dimension and calculate averages (RLS already filtered visible ratings)
-  const dimensionGroups = data.reduce((acc, rating) => {
-    if (!acc[rating.dimension]) {
-      acc[rating.dimension] = []
-    }
-    acc[rating.dimension].push(rating.score)
-    return acc
-  }, {} as { [dimension: string]: number[] })
-
-  const dimensionRatings: { [dimension: string]: { avg: number; count: number } } = {}
-  
-  Object.entries(dimensionGroups).forEach(([dimension, scores]) => {
-    const avg = scores.reduce((sum, score) => sum + score, 0) / scores.length
-    dimensionRatings[dimension] = {
-      avg: Math.round(avg * 10) / 10,
-      count: scores.length
-    }
-  })
-
-  return dimensionRatings
+  return accessData.map(a => a.startup_id)
 }
 
-// Shared helper function to enrich a startup with ratings and metadata
+// Utility function to override engagement status on a startup
+function overrideStartupEngagement(
+  startup: StartupWithRatings,
+  overrides: { saved?: boolean; interested?: boolean }
+): StartupWithRatings {
+  return {
+    ...startup,
+    ...overrides
+  }
+}
+
+// Helper function to apply rating filters to enriched startups
+function applyRatingFilters(
+  startups: (StartupWithRatings | null)[],
+  filters: StartupFilterOptions
+): StartupWithRatings[] {
+  return startups
+    .filter((startup): startup is StartupWithRatings => {
+      if (!startup) return false
+      
+      // Apply rating filter if specified
+      if (filters.minRating && (startup.avg_rating || 0) < filters.minRating) {
+        return false
+      }
+      if (filters.maxRating && (startup.avg_rating || 0) > filters.maxRating) {
+        return false
+      }
+      
+      return true
+    })
+}
+
+
+
+// Optimized helper function to enrich a startup with ratings and metadata
 async function enrichStartupWithRatingsAndMeta(
   startup: StartupBase,
   currentUserId: string
 ): Promise<StartupWithRatings | null> {
-  // Fetch average score and dimension ratings
-  const averageScore = await fetchAverageScore(startup.id)
-  const dimensionRatings = await fetchDimensionRatings(startup.id)
-
-  // Fetch user ratings
   const supabase = await createClient()
-  const { data: ratingsData } = await supabase
-    .from('startup_ratings')
-    .select('id, dimension, score, comment, user_id, visibility')
-    .eq('startup_id', startup.id)
 
-  const userRatings = ratingsData?.map(rating => ({
-    id: rating.id,
-    dimension: rating.dimension,
-    score: rating.score,
-    comment: rating.comment,
-    user_id: rating.user_id,
-    visibility: rating.visibility
-  })) || []
+  try {
+    // Batch all queries for better performance
+    const [
+      ratingsResult,
+      userResult,
+      engagementsResult
+    ] = await Promise.all([
+      // Get all ratings data in one query
+      supabase
+        .from('startup_ratings')
+        .select('id, dimension, score, comment, user_id, visibility')
+        .eq('startup_id', startup.id),
+      
+      // Get creator info
+      supabase
+        .from('users')
+        .select('name, email')
+        .eq('id', startup.user_id)
+        .single(),
+      
+      // Get user engagements (both saved and interested in one query)
+      supabase
+        .from('startup_engagements')
+        .select('type')
+        .eq('startup_id', startup.id)
+        .eq('user_id', currentUserId)
+        .in('type', ['saved', 'interest'])
+    ])
 
-  // Fetch creator info
-  const { data: userData } = await supabase
-    .from('users')
-    .select('name, email')
-    .eq('id', startup.user_id)
-    .single()
+    // Process ratings data - always ensure non-null array
+    const ratingsData = ratingsResult.data || []
+    const userRatings = ratingsData.map(rating => ({
+      id: rating.id,
+      dimension: rating.dimension,
+      score: rating.score,
+      comment: rating.comment,
+      user_id: rating.user_id,
+      visibility: rating.visibility
+    })) // Always non-null array, consistent with type usage
 
-  const users = userData ? { name: userData.name, email: userData.email } : undefined
+    // Calculate average score
+    const scores = ratingsData
+      .map(rating => rating.score)
+      .filter((score): score is number => score !== null)
+    const averageScore = scores.length > 0 
+      ? Math.round((scores.reduce((sum, score) => sum + score, 0) / scores.length) * 10) / 10
+      : 0
 
-  // Check saved
-  const { data: savedData } = await supabase
-    .from('startup_engagements')
-    .select('id')
-    .eq('startup_id', startup.id)
-    .eq('user_id', currentUserId)
-    .eq('type', 'saved')
-    .single()
-  const saved = !!savedData
+    // Calculate dimension ratings
+    const dimensionGroups = ratingsData.reduce((acc, rating) => {
+      if (!acc[rating.dimension]) {
+        acc[rating.dimension] = []
+      }
+      if (rating.score !== null) {
+        acc[rating.dimension].push(rating.score)
+      }
+      return acc
+    }, {} as Record<string, number[]>)
 
-  // Check interested
-  const { data: interestedData } = await supabase
-    .from('startup_engagements')
-    .select('id')
-    .eq('startup_id', startup.id)
-    .eq('user_id', currentUserId)
-    .eq('type', 'interest')
-    .single()
-  const interested = !!interestedData
+    const dimensionRatings: Record<string, { avg: number; count: number }> = {}
+    Object.entries(dimensionGroups).forEach(([dimension, scores]) => {
+      const avg = scores.reduce((sum, score) => sum + score, 0) / scores.length
+      dimensionRatings[dimension] = {
+        avg: Math.round(avg * 10) / 10,
+        count: scores.length
+      }
+    })
 
-  const isOwnStartup = startup.user_id === currentUserId
-  const creatorName = isOwnStartup ? 'You' : users?.name || 'Unknown'
+    // Process user data
+    const users = userResult.data ? { 
+      name: userResult.data.name, 
+      email: userResult.data.email 
+    } : undefined
 
-  return toRatedStartup(
-    startup,
-    averageScore,
-    creatorName,
-    userRatings,
-    dimensionRatings,
-    saved,
-    interested,
-    users
-  )
+    // Process engagements
+    const engagements = engagementsResult.data || []
+    const saved = engagements.some(e => e.type === 'saved')
+    const interested = engagements.some(e => e.type === 'interest')
+
+    const isOwnStartup = startup.user_id === currentUserId
+    const creatorName = isOwnStartup ? 'You' : users?.name || 'Unknown'
+
+    return toRatedStartup(
+      startup,
+      averageScore,
+      creatorName,
+      userRatings,
+      dimensionRatings,
+      saved,
+      interested,
+      users
+    )
+  } catch (error) {
+    logger.error('Error enriching startup with ratings and metadata', { 
+      startupId: startup.id, 
+      currentUserId, 
+      error 
+    })
+    return null
+  }
 }
 
 export async function getUserStartups(userId: string): Promise<StartupWithCreator[]> {
@@ -151,19 +221,7 @@ export async function getUserStartups(userId: string): Promise<StartupWithCreato
   
   const { data, error } = await supabase
     .from('startups')
-    .select(`
-      id,
-      name,
-      summary,
-      description,
-      user_id,
-      website_url,
-      tags,
-      logo_url,
-      visibility,
-      status,
-      created_at
-    `)
+    .select(BASIC_STARTUP_FIELDS)
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
 
@@ -184,24 +242,11 @@ export async function getUserStartups(userId: string): Promise<StartupWithCreato
 }
 
 export async function getUserStartupsWithRatings(userId: string): Promise<StartupWithRatings[]> {
-  // logger.debug('Fetching user startups with ratings', { userId })
   const supabase = await createClient()
   
   const { data, error } = await supabase
     .from('startups')
-    .select(`
-      id,
-      name,
-      summary,
-      description,
-      user_id,
-      website_url,
-      tags,
-      logo_url,
-      visibility,
-      status,
-      created_at
-    `)
+    .select(BASIC_STARTUP_FIELDS)
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
 
@@ -213,26 +258,13 @@ export async function getUserStartupsWithRatings(userId: string): Promise<Startu
   logger.debug('Found user startups', { userId, count: data?.length || 0 })
 
   // Get ratings and additional data for each startup
-  logger.debug('Fetching ratings and user data for each startup', { userId, startupCount: data?.length || 0 })
   const startupsWithRatings = await Promise.all(
     (data as StartupBase[]).map(async (startup) => {
-      // logger.debug('Fetching data for startup', { index: index + 1, startupName: startup.name })
-      
-      const enrichedStartup = await enrichStartupWithRatingsAndMeta(startup, userId)
-      
-      // logger.debug('Startup data processed', { 
-      //   startupName: startup.name, 
-      //   averageScore: enrichedStartup?.avg_rating, 
-      //   ratingsCount: enrichedStartup?.user_ratings?.length, 
-      //   saved: enrichedStartup?.saved,
-      //   interested: enrichedStartup?.interested
-      // })
-
-      return enrichedStartup
+      return await enrichStartupWithRatingsAndMeta(startup, userId)
     })
   )
 
-  // logger.debug('Processed user startups with ratings', { userId, count: startupsWithRatings.length })
+  logger.debug('Processed user startups with ratings', { userId, count: startupsWithRatings.length })
   return startupsWithRatings.filter(Boolean) as StartupWithRatings[]
 }
 
@@ -268,22 +300,34 @@ export async function getStartupById(startupId: string): Promise<StartupBase | n
   return data
 }
 
-export async function updateStartup(startupId: string, updates: Partial<StartupBase>): Promise<boolean> {
+export async function updateStartup(
+  startupId: string, 
+  updates: Partial<StartupBase>
+): Promise<{ success: boolean; error?: string }> {
   logger.debug('Updating startup', { startupId })
-  const supabase = await createClient()
   
-  const { error } = await supabase
-    .from('startups')
-    .update(updates)
-    .eq('id', startupId)
+  try {
+    const supabase = await createClient()
+    
+    const { error } = await supabase
+      .from('startups')
+      .update(updates)
+      .eq('id', startupId)
 
-  if (error) {
-    logger.error('Error updating startup', { startupId, error })
-    return false
+    if (error) {
+      logger.error('Error updating startup', { startupId, error })
+      return { success: false, error: error.message }
+    }
+
+    logger.debug('Successfully updated startup', { startupId })
+    return { success: true }
+  } catch (error) {
+    logger.error('Unexpected error updating startup', { startupId, error })
+    return { 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Unknown error' 
+    }
   }
-
-  logger.debug('Successfully updated startup', { startupId })
-  return true
 }
 
 export async function getStartupWithFullDetails(startupId: string, currentUserId: string): Promise<StartupWithRatings | null> {
@@ -320,50 +364,65 @@ export async function toggleStartupEngagement(
   startupId: string, 
   userId: string, 
   type: 'saved' | 'interest'
-): Promise<boolean> {
+): Promise<{ success: boolean; isEngaged: boolean; error?: string }> {
   logger.debug('Toggling startup engagement', { startupId, userId, type })
-  const supabase = await createClient()
   
-  // First, check if engagement already exists
-  const { data: existingEngagement } = await supabase
-    .from('startup_engagements')
-    .select('id')
-    .eq('startup_id', startupId)
-    .eq('user_id', userId)
-    .eq('type', type)
-    .single()
-
-  if (existingEngagement) {
-    // Remove existing engagement
-    const { error } = await supabase
+  try {
+    const supabase = await createClient()
+    
+    // First, check if engagement already exists
+    const { data: existingEngagement, error: selectError } = await supabase
       .from('startup_engagements')
-      .delete()
-      .eq('id', existingEngagement.id)
+      .select('id')
+      .eq('startup_id', startupId)
+      .eq('user_id', userId)
+      .eq('type', type)
+      .single()
 
-    if (error) {
-      logger.error('Error removing startup engagement', { startupId, userId, type, error })
-      return false
+    if (selectError && selectError.code !== 'PGRST116') {
+      logger.error('Error checking existing engagement', { startupId, userId, type, error: selectError })
+      return { success: false, isEngaged: false, error: selectError.message }
     }
 
-    logger.debug('Removed startup engagement', { startupId, userId, type })
-    return true
-  } else {
-    // Add new engagement
-    const { error } = await supabase
-      .from('startup_engagements')
-      .insert({
-        startup_id: startupId,
-        user_id: userId,
-        type: type
-      })
+    if (existingEngagement) {
+      // Remove existing engagement
+      const { error } = await supabase
+        .from('startup_engagements')
+        .delete()
+        .eq('id', existingEngagement.id)
 
-    if (error) {
-      logger.error('Error adding startup engagement', { startupId, userId, type, error })
-      return false
+      if (error) {
+        logger.error('Error removing startup engagement', { startupId, userId, type, error })
+        return { success: false, isEngaged: true, error: error.message }
+      }
+
+      logger.debug('Removed startup engagement', { startupId, userId, type })
+      return { success: true, isEngaged: false }
+    } else {
+      // Add new engagement
+      const { error } = await supabase
+        .from('startup_engagements')
+        .insert({
+          startup_id: startupId,
+          user_id: userId,
+          type: type
+        })
+
+      if (error) {
+        logger.error('Error adding startup engagement', { startupId, userId, type, error })
+        return { success: false, isEngaged: false, error: error.message }
+      }
+
+      logger.debug('Added startup engagement', { startupId, userId, type })
+      return { success: true, isEngaged: true }
     }
-
-    logger.debug('Added startup engagement', { startupId, userId, type })
-    return true
+  } catch (error) {
+    logger.error('Unexpected error toggling startup engagement', { startupId, userId, type, error })
+    return { 
+      success: false, 
+      isEngaged: false, 
+      error: error instanceof Error ? error.message : 'Unknown error' 
+    }
   }
 }
 
@@ -378,146 +437,77 @@ export async function getFilteredStartups(
   filters: StartupFilterOptions = {}
 ): Promise<StartupWithRatings[]> {
   logger.debug('Fetching filtered startups', { userId, filters })
-  const supabase = await createClient()
   
-  // Build the base query
-  let query = supabase
-    .from('startups')
-    .select(`
-      id,
-      name,
-      summary,
-      description,
-      user_id,
-      website_url,
-      tags,
-      logo_url,
-      visibility,
-      status,
-      created_at
-    `)
+  try {
+    const supabase = await createClient()
+    
+    // Build and execute the base query with filters
+    let query = supabase.from('startups').select(BASIC_STARTUP_FIELDS)
+    query = applyFiltersToQuery(query, userId, filters)
+    
+    const { data, error } = await query
 
-  // Apply visibility filter
-  if (filters.visibility && filters.visibility.length > 0) {
-    query = query.in('visibility', filters.visibility)
-  }
+    if (error) {
+      logger.error('Error fetching filtered startups', { userId, filters, error })
+      return []
+    }
 
-  // Apply user-only filter
-  if (filters.userOnly) {
-    query = query.eq('user_id', userId)
-  } else {
-    // Default behavior: include public startups and user's own startups
-    query = query.or(`visibility.eq.public,user_id.eq.${userId}`)
-  }
+    // Get additional accessible startups if not user-only
+    let additionalStartups: StartupBase[] = []
+    if (!filters.userOnly) {
+      const accessibleStartupIds = await getAccessibleStartupIds(userId)
+      
+      if (accessibleStartupIds.length > 0) {
+        const { data: additionalData, error: additionalError } = await supabase
+          .from('startups')
+          .select(BASIC_STARTUP_FIELDS)
+          .in('id', accessibleStartupIds)
+          .not('user_id', 'eq', userId)
+          .not('visibility', 'eq', 'public')
 
-  // Apply tags filter
-  if (filters.tags && filters.tags.length > 0) {
-    // Filter startups that contain any of the specified tags
-    query = query.overlaps('tags', filters.tags)
-  }
+        if (!additionalError && additionalData) {
+          additionalStartups = additionalData
+        }
+      }
+    }
 
-  // Apply status filter
-  if (filters.status && filters.status.length > 0) {
-    query = query.in('status', filters.status)
-  }
+    // Combine and deduplicate startups
+    const allStartups = [...(data || []), ...additionalStartups]
+    const uniqueStartups = allStartups.filter((startup, index, self) => 
+      index === self.findIndex(s => s.id === startup.id)
+    )
 
-  // Apply sorting
-  const sortBy = filters.sortBy || 'created_at'
-  const sortOrder = filters.sortOrder || 'desc'
-  query = query.order(sortBy, { ascending: sortOrder === 'asc' })
+    logger.debug('Found filtered startups', { 
+      count: uniqueStartups.length,
+      filters
+    })
 
-  const { data, error } = await query
+    // Enrich startups with ratings and metadata
+    const startupsWithRatings = await Promise.all(
+      uniqueStartups.map(startup => enrichStartupWithRatingsAndMeta(startup, userId))
+    )
 
-  if (error) {
-    logger.error('Error fetching filtered startups', { userId, filters, error })
+    // Apply rating filters and sort
+    const filteredResults = applyRatingFilters(startupsWithRatings, filters)
+    
+    if (filters.sortBy === 'avg_rating') {
+      filteredResults.sort((a, b) => {
+        const aRating = a.avg_rating || 0
+        const bRating = b.avg_rating || 0
+        return filters.sortOrder === 'asc' ? aRating - bRating : bRating - aRating
+      })
+    }
+
+    logger.debug('Processed filtered startups with ratings', { 
+      count: filteredResults.length,
+      filters
+    })
+    
+    return filteredResults
+  } catch (error) {
+    logger.error('Unexpected error in getFilteredStartups', { userId, filters, error })
     return []
   }
-
-  // Get startups where user has explicit access (for non-public startups)
-  let accessibleStartupIds: string[] = []
-  if (!filters.userOnly) {
-    const { data: accessData, error: accessError } = await supabase
-      .from('startup_access')
-      .select('startup_id')
-      .eq('user_id', userId)
-
-    if (!accessError && accessData) {
-      accessibleStartupIds = accessData.map(a => a.startup_id)
-    }
-  }
-
-  // Get additional accessible startups
-  let additionalStartups: StartupBase[] = []
-  if (accessibleStartupIds.length > 0) {
-    const { data: additionalData, error: additionalError } = await supabase
-      .from('startups')
-      .select(`
-        id,
-        name,
-        summary,
-        description,
-        user_id,
-        website_url,
-        tags,
-        logo_url,
-        visibility,
-        status,
-        created_at
-      `)
-      .in('id', accessibleStartupIds)
-      .not('user_id', 'eq', userId)
-      .not('visibility', 'eq', 'public')
-
-    if (!additionalError && additionalData) {
-      additionalStartups = additionalData
-    }
-  }
-
-  // Combine and deduplicate startups
-  const allStartups = [...(data || []), ...additionalStartups]
-  const uniqueStartups = allStartups.filter((startup, index, self) => 
-    index === self.findIndex(s => s.id === startup.id)
-  )
-
-  logger.debug('Found filtered startups', { 
-    count: uniqueStartups.length,
-    filters
-  })
-
-  // Get ratings and additional data for each startup
-  const startupsWithRatings = await Promise.all(
-    uniqueStartups.map(async (startup) => {
-      const enrichedStartup = await enrichStartupWithRatingsAndMeta(startup, userId)
-      
-      // Apply rating filter if specified
-      if (enrichedStartup && filters.minRating && (enrichedStartup.avg_rating || 0) < filters.minRating) {
-        return null
-      }
-      if (enrichedStartup && filters.maxRating && (enrichedStartup.avg_rating || 0) > filters.maxRating) {
-        return null
-      }
-      
-      return enrichedStartup
-    })
-  )
-
-  // Filter out null results (from rating filters) and sort by rating if needed
-  const filteredResults = startupsWithRatings.filter(Boolean) as StartupWithRatings[]
-  
-  if (filters.sortBy === 'avg_rating') {
-    filteredResults.sort((a, b) => {
-      const aRating = a.avg_rating || 0
-      const bRating = b.avg_rating || 0
-      return filters.sortOrder === 'asc' ? aRating - bRating : bRating - aRating
-    })
-  }
-
-  logger.debug('Processed filtered startups with ratings', { 
-    count: filteredResults.length,
-    filters
-  })
-  
-  return filteredResults
 }
 
 /**
@@ -525,14 +515,14 @@ export async function getFilteredStartups(
  */
 export async function getAllVisibleStartupsWithRatings(currentUserId: string): Promise<StartupWithRatings[]> {
   logger.warn('getAllVisibleStartupsWithRatings is deprecated. Use getFilteredStartups() instead.')
-  return getFilteredStartups(currentUserId, {
-    visibility: ['public', 'invite-only']
+  return await getFilteredStartups(currentUserId, {
+    visibility: ['public', 'invite-only'] as const
   })
 }
 
 export async function getUserEngagements(userId: string): Promise<{
-  saved: string[]
-  interested: string[]
+  readonly saved: readonly string[]
+  readonly interested: readonly string[]
 }> {
   logger.debug('Fetching user engagements', { userId })
   const supabase = await createClient()
@@ -554,9 +544,46 @@ export async function getUserEngagements(userId: string): Promise<{
   return { saved, interested }
 }
 
-export async function getAverageRatings(startupId: string): Promise<{ [dimension: string]: { avg: number; count: number } }> {
+export async function getAverageRatings(startupId: string): Promise<Record<string, { avg: number; count: number }>> {
   logger.debug('Getting average ratings for startup', { startupId })
-  return await fetchDimensionRatings(startupId)
+  const supabase = await createClient()
+  
+  const { data, error } = await supabase
+    .from('startup_ratings')
+    .select('dimension, score')
+    .eq('startup_id', startupId)
+
+  if (error) {
+    logger.error('Error fetching dimension ratings for startup', { startupId, error })
+    return {}
+  }
+
+  if (!data || data.length === 0) {
+    return {}
+  }
+
+  // Group by dimension and calculate averages (RLS already filtered visible ratings)
+  const dimensionGroups = data.reduce((acc, rating) => {
+    if (!acc[rating.dimension]) {
+      acc[rating.dimension] = []
+    }
+    if (rating.score !== null) {
+      acc[rating.dimension].push(rating.score)
+    }
+    return acc
+  }, {} as Record<string, number[]>)
+
+  const dimensionRatings: Record<string, { avg: number; count: number }> = {}
+  
+  Object.entries(dimensionGroups).forEach(([dimension, scores]) => {
+    const avg = scores.reduce((sum, score) => sum + score, 0) / scores.length
+    dimensionRatings[dimension] = {
+      avg: Math.round(avg * 10) / 10,
+      count: scores.length
+    }
+  })
+
+  return dimensionRatings
 }
 
 /**
@@ -568,48 +595,77 @@ export async function canViewSensitiveData(
   currentUserId: string
 ): Promise<boolean> {
   logger.debug('Checking if user can view sensitive data', { startupId, currentUserId })
-  const supabase = await createClient()
+  
+  try {
+    const supabase = await createClient()
 
-  // Get startup visibility
-  const { data: startup, error: startupError } = await supabase
-    .from('startups')
-    .select('visibility, user_id')
-    .eq('id', startupId)
-    .single()
+    // Get startup visibility and access in parallel
+    const [startupResult, accessResult] = await Promise.all([
+      supabase
+        .from('startups')
+        .select('visibility, user_id')
+        .eq('id', startupId)
+        .single(),
+      supabase
+        .from('startup_access')
+        .select('role')
+        .eq('startup_id', startupId)
+        .eq('user_id', currentUserId)
+        .in('role', ['viewer', 'commenter', 'editor'])
+        .single()
+    ])
 
-  if (startupError || !startup) {
-    logger.error('Error fetching startup for visibility check', { startupId, error: startupError })
+    const { data: startup, error: startupError } = startupResult
+    
+    // If we can't fetch startup data, we need to be cautious about access
+    // However, we should not automatically deny access as this could be a temporary DB issue
+    if (startupError || !startup) {
+      logger.error('Error fetching startup for visibility check', { 
+        startupId, 
+        currentUserId, 
+        error: startupError 
+      })
+      
+      // For database errors, check if user has explicit access as fallback
+      const { data: access, error: accessError } = accessResult
+      if (!accessError && access) {
+        logger.debug('Startup fetch failed but user has explicit access', { 
+          startupId, 
+          currentUserId, 
+          role: access.role 
+        })
+        return true
+      }
+      
+      // If we can't determine access at all, err on the side of caution
+      return false
+    }
+
+    // Owner can always view sensitive data
+    if (startup.user_id === currentUserId) {
+      logger.debug('User owns startup, can view sensitive data', { startupId, currentUserId })
+      return true
+    }
+
+    // Public startups show sensitive data to everyone
+    if (startup.visibility === 'public') {
+      logger.debug('Startup is public, user can view sensitive data', { startupId, currentUserId })
+      return true
+    }
+
+    // For private/invite-only startups, check explicit access
+    const { data: access, error: accessError } = accessResult
+    if (accessError || !access) {
+      logger.debug('User has no access to sensitive data', { startupId, currentUserId })
+      return false
+    }
+
+    logger.debug('User has access to sensitive data', { startupId, currentUserId, role: access.role })
+    return true
+  } catch (error) {
+    logger.error('Unexpected error checking sensitive data access', { startupId, currentUserId, error })
     return false
   }
-
-  // Owner can always view sensitive data
-  if (startup.user_id === currentUserId) {
-    logger.debug('User owns startup, can view sensitive data', { startupId, currentUserId })
-    return true
-  }
-
-  // Public startups show sensitive data to everyone
-  if (startup.visibility === 'public') {
-    logger.debug('Startup is public, user can view sensitive data', { startupId, currentUserId })
-    return true
-  }
-
-  // For private/invite-only startups, check explicit access
-  const { data: access, error: accessError } = await supabase
-    .from('startup_access')
-    .select('role')
-    .eq('startup_id', startupId)
-    .eq('user_id', currentUserId)
-    .in('role', ['viewer', 'commenter', 'editor'])
-    .single()
-
-  if (accessError || !access) {
-    logger.debug('User has no access to sensitive data', { startupId, currentUserId })
-    return false
-  }
-
-  logger.debug('User has access to sensitive data', { startupId, currentUserId, role: access.role })
-  return true
 }
 
 export async function getUserSavedStartupsWithRatings(userId: string): Promise<StartupWithRatings[]> {
@@ -638,19 +694,7 @@ export async function getUserSavedStartupsWithRatings(userId: string): Promise<S
   // Get the actual startup data for saved startups
   const { data: startupsData, error: startupsError } = await supabase
     .from('startups')
-    .select(`
-      id,
-      name,
-      summary,
-      description,
-      user_id,
-      website_url,
-      tags,
-      logo_url,
-      visibility,
-      status,
-      created_at
-    `)
+    .select(BASIC_STARTUP_FIELDS)
     .in('id', savedStartupIds)
     .order('created_at', { ascending: false })
 
@@ -662,16 +706,13 @@ export async function getUserSavedStartupsWithRatings(userId: string): Promise<S
   logger.debug('Found saved startups', { userId, count: startupsData?.length || 0 })
 
   // Get ratings and additional data for each saved startup
+  // We can optimize by knowing these are all saved, so we skip the engagement query
   const savedStartupsWithRatings = await Promise.all(
     (startupsData as StartupBase[]).map(async (startup) => {
       const enrichedStartup = await enrichStartupWithRatingsAndMeta(startup, userId)
       
-      // Override saved status since we know these are all saved startups
-      if (enrichedStartup) {
-        enrichedStartup.saved = true
-      }
-      
-      return enrichedStartup
+      // Use utility to override saved status since we know these are all saved startups
+      return enrichedStartup ? overrideStartupEngagement(enrichedStartup, { saved: true }) : null
     })
   )
 

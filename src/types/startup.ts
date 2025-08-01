@@ -47,7 +47,7 @@ export interface StartupWithCreator extends StartupBase {
 // Enriched shape for client rendering (ratings, interactivity)
 export interface StartupWithRatings extends StartupWithCreator {
   avg_rating?: number
-  user_ratings?: Array<{
+  user_ratings: Array<{
     id: string
     dimension: string
     score: number
@@ -55,12 +55,10 @@ export interface StartupWithRatings extends StartupWithCreator {
     user_id: string
     visibility?: 'public' | 'private' | 'inner-circle'
   }>
-  dimension_ratings?: {
-    [dimension: string]: {
-      avg: number
-      count: number
-    }
-  }
+  dimension_ratings?: Record<string, {
+    avg: number
+    count: number
+  }>
   saved?: boolean
   interested?: boolean
   users?: { name: string; email: string }
