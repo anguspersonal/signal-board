@@ -257,12 +257,13 @@ export const FeedClient = memo(function FeedClient({
         <TabsContent value="trending">
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
             {trendingStartups.map(startup => (
-              <StartupCard 
-                key={startup.id} 
-                startup={startup}
-                showOwner={true}
-                onUpdate={() => {}}
-              />
+              <div key={startup.id} className="h-[250px]">
+                <StartupCard 
+                  startup={startup}
+                  showOwner={true}
+                  onUpdate={() => {}}
+                />
+              </div>
             ))}
           </div>
         </TabsContent>

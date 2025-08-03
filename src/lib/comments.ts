@@ -8,7 +8,7 @@ export interface StartupComment {
   created_at: string
   users: {
     name: string
-    email: string
+    profile_pic_url: string | null
   } | null
 }
 
@@ -58,16 +58,46 @@ export async function getComments(startupId: string): Promise<StartupComment[]> 
     }
 
     // If we have basic data, try to get user information
-    const userIds = [...new Set(basicData.map(comment => comment.user_id))]
+    const userIds = [...new Set(basicData.map(comment => comment.user_id))].filter(id => id)
+    
+    // If no valid user IDs, return comments without user data
+    if (userIds.length === 0) {
+      console.warn('No valid user IDs found in comments')
+      return basicData.map((comment: BasicCommentData) => ({
+        id: comment.id,
+        startup_id: comment.startup_id,
+        user_id: comment.user_id,
+        content: comment.content,
+        created_at: comment.created_at,
+        users: null
+      }))
+    }
     
     // Get user information separately
     const { data: userData, error: userError } = await supabase
       .from('users')
-      .select('id, name, email')
+      .select('id, name, profile_pic_url')
       .in('id', userIds)
 
     if (userError) {
-      console.error('Error fetching user data:', userError)
+      console.error('Error fetching user data:', {
+        error: userError,
+        code: userError?.code,
+        message: userError?.message,
+        details: userError?.details,
+        hint: userError?.hint,
+        userIds: userIds
+      })
+      
+      // Handle specific error cases
+      if (userError.code === '42P01') {
+        console.warn('users table does not exist - returning comments without user data')
+      } else if (userError.code === '42501') {
+        console.warn('insufficient privileges to access users table - returning comments without user data')
+      } else {
+        console.warn('unknown error accessing users table - returning comments without user data')
+      }
+      
       // Return comments without user data if we can't fetch users
       return basicData.map((comment: BasicCommentData) => ({
         id: comment.id,
@@ -83,7 +113,7 @@ export async function getComments(startupId: string): Promise<StartupComment[]> 
     const userMap = new Map()
     if (userData) {
       userData.forEach(user => {
-        userMap.set(user.id, { name: user.name, email: user.email })
+        userMap.set(user.id, { name: user.name, profile_pic_url: user.profile_pic_url })
       })
     }
 
@@ -99,7 +129,12 @@ export async function getComments(startupId: string): Promise<StartupComment[]> 
 
     return comments
   } catch (error) {
-    console.error('Error in getComments:', error)
+    console.error('Error in getComments:', {
+      error,
+      startupId,
+      errorMessage: error instanceof Error ? error.message : 'Unknown error',
+      errorStack: error instanceof Error ? error.stack : undefined
+    })
     // Return empty array instead of throwing to prevent UI crashes
     return []
   }
@@ -188,12 +223,12 @@ export async function createComment(commentData: CreateCommentData): Promise<Sta
     try {
       const { data: userResult, error: userError } = await supabase
         .from('users')
-        .select('id, name, email')
+        .select('id, name, profile_pic_url')
         .eq('id', data.user_id)
         .single()
 
       if (!userError && userResult) {
-        userData = { name: userResult.name, email: userResult.email }
+        userData = { name: userResult.name, profile_pic_url: userResult.profile_pic_url }
       }
     } catch (userError) {
       console.warn('Could not fetch user profile for comment:', userError)
@@ -213,7 +248,7 @@ export async function createComment(commentData: CreateCommentData): Promise<Sta
       
       userData = { 
         name: userName,
-        email: user.email || ''
+        profile_pic_url: null
       }
       
       // Optionally, create the user profile if it doesn't exist
