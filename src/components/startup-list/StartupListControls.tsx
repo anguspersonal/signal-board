@@ -1,11 +1,13 @@
 "use client";
 
 import { StartupWithRatings } from "@/types/startup";
-import { useState, useMemo, ReactNode } from "react";
+import { useState, useMemo, ReactNode, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import StartupFilterPanel from "./StartupFilterPanel";
 import StartupControlBar from "@/components/startup/StartupControlBar";
 import StartupActiveFilters from "@/components/startup/StartupActiveFilters";
 import StartupSortPanel from "@/components/startup/StartupSortPanel";
+import { createQueryString } from "@/lib/url";
 
 export type SortOption = "created_at" | "name" | "avg_rating" | "status_number";
 export type SortConfig = { key: SortOption; direction: "asc" | "desc" };
@@ -19,6 +21,7 @@ type StartupListControlsProps = {
   startups: StartupWithRatings[];
   defaultFilters: Partial<FilterValues>;
   defaultSort: SortConfig[];
+  defaultSearchTerm?: string;
   allTags?: string[];
   children: (filteredStartups: StartupWithRatings[]) => ReactNode;
 };
@@ -27,10 +30,12 @@ export default function StartupListControls({
   startups,
   defaultFilters,
   defaultSort,
+  defaultSearchTerm = "",
   allTags = [],
   children,
 }: StartupListControlsProps) {
-  const [searchTerm, setSearchTerm] = useState("");
+  const router = useRouter();
+  const [searchTerm, setSearchTerm] = useState(defaultSearchTerm);
   const initialFilters: FilterValues = {
     status: defaultFilters.status ?? [],
     tags: defaultFilters.tags ?? [],
@@ -40,6 +45,19 @@ export default function StartupListControls({
   const [sort, setSort] = useState<SortConfig[]>(defaultSort);
   const [showFilters, setShowFilters] = useState(false);
   const [showSort, setShowSort] = useState(false);
+
+  // Debounced URL update function
+  const updateURL = useCallback(() => {
+    const queryString = createQueryString(filters, sort, searchTerm);
+    const newUrl = queryString ? `/startups?${queryString}` : '/startups';
+    router.replace(newUrl, { scroll: false });
+  }, [filters, sort, searchTerm, router]);
+
+  // Debounce URL updates to avoid rapid changes
+  useEffect(() => {
+    const timeoutId = setTimeout(updateURL, 300);
+    return () => clearTimeout(timeoutId);
+  }, [updateURL]);
 
   // Sort management functions
   const moveSortUp = (index: number) => {
