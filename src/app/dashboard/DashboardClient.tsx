@@ -115,35 +115,13 @@ export const DashboardClient = memo(function DashboardClient({
     router.push('/dashboard', { scroll: false })
   }
 
-  const filteredStartups = startups.filter(startup => {
-    const matchesSearch = (startup.name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
-                         (startup.summary?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
-                         (startup.description?.toLowerCase() || '').includes(searchTerm.toLowerCase())
-    const matchesTags = selectedTags.length === 0 || 
-                       selectedTags.some(tag => startup.tags?.includes(tag))
-    const matchesVisibility = selectedVisibility.length === 0 || 
-                             selectedVisibility.includes(startup.visibility || 'public')
-    const matchesStatus = selectedStatus.length === 0 || 
-                         selectedStatus.includes(startup.status || 'active')
-    const matchesRating = (startup.avg_rating ?? 0) >= minRating && (startup.avg_rating ?? 0) <= maxRating
-    
-    return matchesSearch && matchesTags && matchesVisibility && matchesStatus && matchesRating
-  })
+  // Use startups directly without client-side filtering
+  const filteredStartups = startups
 
-  const filteredSavedStartups = savedStartups.filter(startup => {
-    const matchesSearch = (startup.name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
-                         (startup.summary?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
-                         (startup.description?.toLowerCase() || '').includes(searchTerm.toLowerCase())
-    const matchesTags = selectedTags.length === 0 || 
-                       selectedTags.some(tag => startup.tags?.includes(tag))
-    const matchesVisibility = selectedVisibility.length === 0 || 
-                             selectedVisibility.includes(startup.visibility || 'public')
-    const matchesStatus = selectedStatus.length === 0 || 
-                         selectedStatus.includes(startup.status || 'active')
-    const matchesRating = (startup.avg_rating ?? 0) >= minRating && (startup.avg_rating ?? 0) <= maxRating
-    
-    return matchesSearch && matchesTags && matchesVisibility && matchesStatus && matchesRating
-  })
+
+
+  // Use saved startups directly without client-side filtering
+  const filteredSavedStartups = savedStartups
 
   const visibilityOptions = ['public', 'private', 'invite-only']
   
