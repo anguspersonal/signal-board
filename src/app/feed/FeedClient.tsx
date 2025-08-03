@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Search, Filter, TrendingUp, Users, Heart, MessageCircle, Bookmark } from 'lucide-react'
+import { WorkInProgress } from '@/components/WorkInProgress'
 import { StartupWithRatings } from '@/types/startup'
 import { ActivityItem } from '@/types/activity'
 
@@ -133,6 +134,9 @@ export const FeedClient = memo(function FeedClient({
 
   return (
     <div className="space-y-8">
+      {/* Work in Progress Banner */}
+      <WorkInProgress />
+      
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>

@@ -21,6 +21,7 @@ import {
   Save,
   AlertTriangle
 } from 'lucide-react'
+import { WorkInProgress } from '@/components/WorkInProgress'
 
 export function SettingsClient() {
   const router = useRouter()
@@ -154,6 +155,9 @@ export function SettingsClient() {
 
   return (
     <div className="space-y-8">
+      {/* Work in Progress Banner */}
+      <WorkInProgress />
+      
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
