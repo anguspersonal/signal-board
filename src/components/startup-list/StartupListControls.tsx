@@ -2,11 +2,10 @@
 
 import { StartupWithRatings } from "@/types/startup";
 import { useState, useMemo, ReactNode } from "react";
-import StartupSearchBar from "./StartupSearchBar";
 import StartupFilterPanel from "./StartupFilterPanel";
-import StartupSortControls from "./StartupSortControls";
-import { Button } from "@/components/ui/button";
-import { STARTUP_STATUSES } from "@/lib/constants";
+import StartupControlBar from "@/components/startup/StartupControlBar";
+import StartupActiveFilters from "@/components/startup/StartupActiveFilters";
+import StartupSortPanel from "@/components/startup/StartupSortPanel";
 
 export type SortOption = "created_at" | "name" | "avg_rating" | "status_number";
 export type SortConfig = { key: SortOption; direction: "asc" | "desc" };
@@ -20,7 +19,6 @@ type StartupListControlsProps = {
   startups: StartupWithRatings[];
   defaultFilters: Partial<FilterValues>;
   defaultSort: SortConfig[];
-  context: "dashboard" | "explore";
   allTags?: string[];
   children: (filteredStartups: StartupWithRatings[]) => ReactNode;
 };
@@ -29,7 +27,6 @@ export default function StartupListControls({
   startups,
   defaultFilters,
   defaultSort,
-  context: _context,
   allTags = [],
   children,
 }: StartupListControlsProps) {
@@ -37,11 +34,85 @@ export default function StartupListControls({
   const initialFilters: FilterValues = {
     status: defaultFilters.status ?? [],
     tags: defaultFilters.tags ?? [],
-    rating: defaultFilters.rating ?? { min: 1, max: 5 },
+    rating: defaultFilters.rating ?? { min: 0, max: 5 },
   };
   const [filters, setFilters] = useState<FilterValues>(initialFilters);
   const [sort, setSort] = useState<SortConfig[]>(defaultSort);
   const [showFilters, setShowFilters] = useState(false);
+  const [showSort, setShowSort] = useState(false);
+
+  // Sort management functions
+  const moveSortUp = (index: number) => {
+    if (index > 0) {
+      const newSort = [...sort];
+      [newSort[index - 1], newSort[index]] = [newSort[index], newSort[index - 1]];
+      setSort(newSort);
+    }
+  };
+
+  const moveSortDown = (index: number) => {
+    if (index < sort.length - 1) {
+      const newSort = [...sort];
+      [newSort[index], newSort[index + 1]] = [newSort[index + 1], newSort[index]];
+      setSort(newSort);
+    }
+  };
+
+  const toggleSortDirection = (index: number) => {
+    const newSort = [...sort];
+    newSort[index].direction = newSort[index].direction === "asc" ? "desc" : "asc";
+    setSort(newSort);
+  };
+
+  const removeSortConfig = (index: number) => {
+    const newSort = [...sort];
+    newSort.splice(index, 1);
+    setSort(newSort);
+  };
+
+  const addSortConfig = (key: SortOption) => {
+    const newSort = [...sort, { key, direction: "asc" as const }];
+    setSort(newSort);
+  };
+
+  const clearAllSorts = () => {
+    setSort([]);
+  };
+
+  // Filter management functions
+  const removeStatusFilter = (status: string | null) => {
+    setFilters({
+      ...filters,
+      status: filters.status.filter(s => s !== status)
+    });
+  };
+
+  const removeTagFilter = (tag: string) => {
+    setFilters({
+      ...filters,
+      tags: filters.tags.filter(t => t !== tag)
+    });
+  };
+
+  const removeRatingFilter = () => {
+    setFilters({
+      ...filters,
+      rating: { min: 0, max: 5 }
+    });
+  };
+
+  // Reset all filters, sorts, and search
+  const resetAll = () => {
+    setSearchTerm("");
+    setFilters(initialFilters);
+    setSort([]);
+    setShowFilters(false);
+    setShowSort(false);
+  };
+
+  const clearAll = () => {
+    resetAll();
+  };
 
   const filteredAndSortedStartups = useMemo(() => {
     let filtered = [...startups];
@@ -72,18 +143,20 @@ export default function StartupListControls({
       );
     }
 
-    // Rating filter
-    if (filters.rating) {
+    // Rating filter - treat unrated as 0, let user control inclusion via min rating
+    if (filters.rating && (filters.rating.min > 0 || filters.rating.max < 5)) {
       const { min, max } = filters.rating;
       filtered = filtered.filter((startup) => {
+        // Treat unrated startups (null/undefined) as having rating 0
         const rating = startup.avg_rating ?? 0;
         return rating >= min && rating <= max;
       });
     }
 
     // Sorting
+    const sortCriteria = sort.length > 0 ? sort : defaultSort;
     filtered.sort((a, b) => {
-      for (const { key, direction } of sort) {
+      for (const { key, direction } of sortCriteria) {
         let aValue, bValue;
 
         if (key === 'avg_rating') {
@@ -109,46 +182,62 @@ export default function StartupListControls({
     });
 
     return filtered;
-  }, [startups, searchTerm, filters, sort]);
-
-  const activeFilterCount = filters.status.length + filters.tags.length + ((filters.rating.min !== 1 || filters.rating.max !== 5) ? 1 : 0);
-  const filterText = `Filtered: ${filters.status
-    .map((s) => (s === null ? "No Status" : STARTUP_STATUSES[s]?.label || s))
-    .join(" + ")}`;
-
-  const sortText = `Sorted by ${sort
-    .map(
-      (s) =>
-        `${s.key.charAt(0).toUpperCase() + s.key.slice(1).replace('_', ' ')} ${s.direction.toUpperCase()}`
-    )
-    .join(", ")}`;
+  }, [startups, searchTerm, filters, sort, defaultSort]);
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col md:flex-row gap-4">
-        <div className="flex-grow">
-          <StartupSearchBar
-            searchTerm={searchTerm}
-            setSearchTerm={setSearchTerm}
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <StartupSortControls sort={sort} setSort={setSort} />
-          <Button
-            variant="outline"
-            onClick={() => setShowFilters(!showFilters)}
-          >
-            Filters ({activeFilterCount})
-          </Button>
-        </div>
-      </div>
+      {/* Main Control Bar */}
+      <StartupControlBar
+        searchTerm={searchTerm}
+        setSearchTerm={setSearchTerm}
+        filters={filters}
+        sort={sort}
+        showFilters={showFilters}
+        setShowFilters={setShowFilters}
+        showSort={showSort}
+        setShowSort={setShowSort}
+        onResetAll={resetAll}
+      />
+
+      {/* Active Filters Display */}
+      <StartupActiveFilters
+        searchTerm={searchTerm}
+        filters={filters}
+        sort={sort}
+        onRemoveSearch={() => setSearchTerm("")}
+        onRemoveStatusFilter={removeStatusFilter}
+        onRemoveTagFilter={removeTagFilter}
+        onRemoveRatingFilter={removeRatingFilter}
+        onRemoveSortConfig={removeSortConfig}
+        onMoveSortUp={moveSortUp}
+        onMoveSortDown={moveSortDown}
+        onToggleSortDirection={toggleSortDirection}
+        onClearAll={clearAll}
+      />
+
+      {/* Filter Panel */}
       {showFilters && (
-        <StartupFilterPanel filters={filters} setFilters={setFilters} allTags={allTags} />
+        <StartupFilterPanel 
+          filters={filters} 
+          setFilters={setFilters} 
+          allTags={allTags} 
+        />
       )}
-      <div className="text-sm text-muted-foreground">
-        {activeFilterCount > 0 && <span>{filterText}, </span>}
-        <span>{sortText}</span>
-      </div>
+
+      {/* Sort Panel */}
+      {showSort && (
+        <StartupSortPanel
+          sort={sort}
+          onMoveSortUp={moveSortUp}
+          onMoveSortDown={moveSortDown}
+          onToggleSortDirection={toggleSortDirection}
+          onRemoveSortConfig={removeSortConfig}
+          onAddSortConfig={addSortConfig}
+          onClearAllSorts={clearAllSorts}
+        />
+      )}
+
+      {/* Results */}
       <div>{children(filteredAndSortedStartups)}</div>
     </div>
   );

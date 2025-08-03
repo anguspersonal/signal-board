@@ -24,7 +24,7 @@ export default function StartupFilterPanel({
   };
 
   return (
-    <div className="p-4 border rounded-lg">
+    <div className="p-4 border rounded-lg bg-card transition-all duration-300 ease-in-out animate-in slide-in-from-top-2 fade-in-0">
       <h3 className="font-semibold mb-2">Filter by Status</h3>
       <div className="space-y-2">
         {/* Null status option */}
@@ -88,7 +88,7 @@ export default function StartupFilterPanel({
         <h3 className="font-semibold mb-2">Filter by Average Rating</h3>
         <input
           type="range"
-          min={1}
+          min={0}
           max={5}
           step={0.5}
           value={filters.rating.min}
@@ -98,7 +98,7 @@ export default function StartupFilterPanel({
         />
         <input
           type="range"
-          min={1}
+          min={0}
           max={5}
           step={0.5}
           value={filters.rating.max}

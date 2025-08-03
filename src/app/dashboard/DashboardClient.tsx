@@ -34,7 +34,7 @@ export const DashboardClient = memo(function DashboardClient({
       null
     ],
     tags: [],
-    rating: { min: 1, max: 5 },
+    rating: { min: 0, max: 5 },
   };
 
   const defaultSort: SortConfig[] = [
@@ -73,7 +73,7 @@ export const DashboardClient = memo(function DashboardClient({
             startups={startups}
             defaultFilters={defaultFilters}
             defaultSort={defaultSort}
-            context="dashboard" allTags={allTags}
+            allTags={allTags}
           >
             {(filteredStartups) => (
               <ExploreGridClient
@@ -90,7 +90,7 @@ export const DashboardClient = memo(function DashboardClient({
             startups={savedStartups}
             defaultFilters={defaultFilters}
             defaultSort={defaultSort}
-            context="dashboard" allTags={allTags}
+            allTags={allTags}
           >
             {(filteredStartups) => (
               <ExploreGridClient

@@ -18,7 +18,7 @@ export function StartupsClient({ startups }: StartupsClientProps) {
       null,
     ],
     tags: [],
-    rating: { min: 1, max: 5 },
+    rating: { min: 0, max: 5 },
   };
 
   const defaultSort: SortConfig[] = [
@@ -33,7 +33,6 @@ export function StartupsClient({ startups }: StartupsClientProps) {
       startups={startups}
       defaultFilters={defaultFilters}
       defaultSort={defaultSort}
-      context="explore"
       allTags={allTags}
     >
       {(filteredStartups) => (
