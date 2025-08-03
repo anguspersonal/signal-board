@@ -44,7 +44,7 @@ export const StartupGrid = memo(function StartupGrid({
       )}
     >
       {startups.map((startup) => (
-        <div key={startup.id} className="h-[400px]">
+        <div key={startup.id} >
           <StartupCard 
             startup={startup} 
             showOwner={showOwner}

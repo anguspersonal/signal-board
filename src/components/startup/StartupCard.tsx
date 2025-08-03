@@ -15,7 +15,8 @@ import {
   Share2,
   Edit,
   Trash2,
-  ExternalLink 
+  Maximize2,
+  ExternalLink
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -26,7 +27,7 @@ import {
 import { StartupWithRatings } from '@/types/startup'
 import { toggleStartupEngagementClient } from '@/lib/startups-client'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { getRatingColor, formatRating, getMockUser, cn } from '@/lib/utils'
+import { getRatingColor, formatRating, cn } from '@/lib/utils'
 import { useDrawer } from '@/components/DrawerContext'
 
 interface StartupCardProps {
@@ -40,7 +41,7 @@ interface StartupCardProps {
 export const StartupCard = memo(function StartupCard({ startup, showOwner = false, onUpdate, onClick, selected }: StartupCardProps) {
   const router = useRouter()
   const { setSelectedStartupId } = useDrawer()
-  const [user, setUser] = useState<{ id: string } | null>(getMockUser())
+  const [user, setUser] = useState<{ id: string } | null>(null)
   const [loading, setLoading] = useState(false)
   const [localStartup, setLocalStartup] = useState(startup)
   const isDesktop = useMediaQuery('(min-width: 768px)')
@@ -61,11 +62,6 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
     }
     getUser()
   }, [])
-
-  // Update local startup when prop changes
-  useEffect(() => {
-    setLocalStartup(startup)
-  }, [startup])
 
   const isOwner = localStartup.user_id === user?.id
 
@@ -146,7 +142,7 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
   return (
     <Card 
       className={cn(
-        "cursor-pointer transition-all duration-200 w-full hover:shadow-lg hover:bg-muted/10 flex flex-col h-[25em]",
+        "cursor-pointer transition-all duration-200 w-full hover:shadow-lg hover:bg-muted/10 flex flex-col",
         {
           "ring-2 ring-blue-600": selected
         }
@@ -198,13 +194,26 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => router.push(`/startups/${startup.id}`)}>
-                      <ExternalLink className="mr-2 h-4 w-4" />
+                    {/* Actions for All Users */}
+                    <DropdownMenuItem onClick={(e) => {
+                      e.stopPropagation()
+                      router.push(`/startups/${startup.id}`)
+                    }}>
+                      <Maximize2 className="mr-2 h-4 w-4" />
                       View Details
                     </DropdownMenuItem>
-                    {isOwner ? (
+                    <DropdownMenuItem>
+                      <Share2 className="mr-2 h-4 w-4" />
+                      Share
+                    </DropdownMenuItem>
+                    
+                    {/* Owner-Only Actions */}
+                    {isOwner && (
                       <>
-                        <DropdownMenuItem onClick={() => router.push(`/startups/${startup.id}/edit`)}>
+                        <DropdownMenuItem onClick={(e) => {
+                          e.stopPropagation()
+                          router.push(`/startups/${startup.id}/edit`)
+                        }}>
                           <Edit className="mr-2 h-4 w-4" />
                           Edit
                         </DropdownMenuItem>
@@ -213,16 +222,15 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
                           Delete
                         </DropdownMenuItem>
                       </>
-                    ) : (
+                    )}
+                    
+                    {/* Non-Owner Only Actions */}
+                    {!isOwner && (
                       <DropdownMenuItem onClick={handleSaveToggle} disabled={loading}>
                         <Bookmark className={`fill-current mr-2 h-4 w-4 ${localStartup.saved ? '' : ''}`} />
                         {localStartup.saved ? 'Unsave' : 'Save'}
                       </DropdownMenuItem>
                     )}
-                    <DropdownMenuItem>
-                      <Share2 className="mr-2 h-4 w-4" />
-                      Share
-                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -273,7 +281,7 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
 
           {/* Rating Display - Moved above tags for better hierarchy */}
           {startup.avg_rating && (
-            <div className="flex gap-2 items-center min-w-0">
+                          <div className="flex gap-2 items-start min-w-0">
               <div className="flex gap-1 items-center flex-shrink-0">
                 <span className={`font-medium text-sm ${getRatingColor(startup.avg_rating)}`}>
                   {formatRating(startup.avg_rating)}
@@ -290,42 +298,42 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
               )}
             </div>
           )}
-          {/* Tags and Actions Row */}
-          <div className="flex flex-col items-center">
+          {/* Tags and Bookmark Row */}
+          <div className="flex justify-between items-center">
             {/* Tags */}
-            {startup.tags && startup.tags.length > 0 && (
-              <div className="flex flex-wrap gap-1">
-                {startup.tags.slice(0, 3).map(tag => (
-                  <Badge key={tag} variant="outline" className="text-xs text-muted-foreground border-muted px-2 py-0.5">
-                    {tag}
-                  </Badge>
-                ))}
-                {startup.tags.length > 3 && (
-                  <Badge variant="outline" className="text-xs text-muted-foreground border-muted px-2 py-0.5">
-                    +{startup.tags.length - 3} more
-                  </Badge>
-                )}
-              </div>
-            )}
-
-            {/* Action Buttons */}
-            <div className="flex gap-1 items-center">
-              {!isOwner && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handleSaveToggle()
-                  }}
-                  disabled={loading}
-                  className="aria-label h-8 p-0 w-8"
-                  aria-label={localStartup.saved ? 'Unsave startup' : 'Save startup'}
-                >
-                  <Bookmark className={`fill-current h-4 text-blue-600 w-4 ${localStartup.saved ? '' : 'text-slate-400'}`} />
-                </Button>
+            <div className="flex flex-wrap gap-1">
+              {startup.tags && startup.tags.length > 0 && (
+                <>
+                  {startup.tags.slice(0, 3).map(tag => (
+                    <Badge key={tag} variant="outline" className="text-xs text-muted-foreground border-muted px-2 py-0.5">
+                      {tag}
+                    </Badge>
+                  ))}
+                  {startup.tags.length > 3 && (
+                    <Badge variant="outline" className="text-xs text-muted-foreground border-muted px-2 py-0.5">
+                      +{startup.tags.length - 3} more
+                    </Badge>
+                  )}
+                </>
               )}
             </div>
+
+            {/* Bookmark Button - Bottom Right */}
+            {!isOwner && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleSaveToggle()
+                }}
+                disabled={loading}
+                className="aria-label h-8 p-0 w-8"
+                aria-label={localStartup.saved ? 'Unsave startup' : 'Save startup'}
+              >
+                <Bookmark className={`fill-current h-4 text-blue-600 w-4 ${localStartup.saved ? '' : 'text-slate-400'}`} />
+              </Button>
+            )}
           </div>
         </div>
       </CardContent>

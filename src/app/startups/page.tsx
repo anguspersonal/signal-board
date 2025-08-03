@@ -41,11 +41,6 @@ export default async function StartupsPage({
     user,
     userProfile,
     <ExploreWrapper startups={startups} />,
-    {
-      sideNavigationProps: {
-        // This will be overridden by the client component
-        forceCollapsed: false
-      }
-    }
+    {}
   )
 } 

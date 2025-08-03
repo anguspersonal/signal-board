@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, memo } from 'react'
+import { useState, memo, useEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -29,19 +29,18 @@ const navigationItems: NavItem[] = [
   { name: 'Settings', href: '/settings', icon: Settings },
 ]
 
-interface SideNavigationProps {
-  forceCollapsed?: boolean
-}
-
-export const SideNavigation = memo(function SideNavigation({ forceCollapsed = false }: SideNavigationProps) {
+export const SideNavigation = memo(function SideNavigation() {
   const router = useRouter()
   const pathname = usePathname()
   const [isCollapsed, setIsCollapsed] = useState(true) // Start collapsed by default
   const { selectedStartupId } = useDrawer()
 
-  // Use forceCollapsed if provided, otherwise use local state
-  // Only collapse when a startup is selected (drawer is open) if we're not already expanded
-  const shouldCollapse = forceCollapsed || isCollapsed || (!!selectedStartupId && isCollapsed)
+  useEffect(() => {
+    if (selectedStartupId !== null) {
+      setIsCollapsed(true)
+    }
+  }, [selectedStartupId])
+  
 
   const handleNavigation = (href: string) => {
     router.push(href)
@@ -50,7 +49,7 @@ export const SideNavigation = memo(function SideNavigation({ forceCollapsed = fa
   return (
     <div className={cn(
       "bg-white border-gray-200 border-r transition-all duration-300 ease-in-out sticky top-16 h-[calc(100vh-4rem)] flex flex-col",
-      shouldCollapse ? "w-16" : "w-64"
+      isCollapsed ? "w-16" : "w-64"
     )}>
       {/* Navigation Items */}
       <nav role="navigation" aria-label="Main" className="p-4 space-y-2 flex-1 min-h-0">
@@ -66,25 +65,25 @@ export const SideNavigation = memo(function SideNavigation({ forceCollapsed = fa
                   className={cn(
                     "h-10 justify-start w-full",
                     isActive && "bg-blue-50 border-blue-200 text-blue-700",
-                    shouldCollapse && "justify-center px-2"
+                    isCollapsed && "justify-center px-2"
                   )}
                   onClick={() => handleNavigation(item.href)}
                 >
                   <Icon className={cn(
                     "flex-shrink-0 h-4 w-4",
-                    shouldCollapse ? "mr-0" : "mr-3"
+                    isCollapsed ? "mr-0" : "mr-3"
                   )} />
-                  {!shouldCollapse && (
+                  {!isCollapsed && (
                     <span className="flex-1 truncate text-left whitespace-nowrap">{item.name}</span>
                   )}
-                  {item.badge && !shouldCollapse && (
+                  {item.badge && !isCollapsed && (
                     <span className="bg-blue-100 flex-shrink-0 ml-auto rounded-full px-2 py-1 text-blue-800 text-xs">
                       {item.badge}
                     </span>
                   )}
                 </Button>
               </div>
-              {shouldCollapse && (
+              {isCollapsed && (
                 <div
                   className={cn(
                     "absolute bg-gray-900 left-full ml-2 px-2 py-1 rounded shadow-lg text-sm text-white transition-opacity whitespace-nowrap opacity-0 group-hover:opacity-100",
@@ -103,23 +102,21 @@ export const SideNavigation = memo(function SideNavigation({ forceCollapsed = fa
           )
         })}
 
-        {/* Toggle Button - Always visible when not force collapsed */}
-        {!forceCollapsed && (
-          <div className="flex justify-end pt-4 mt-auto">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsCollapsed(!isCollapsed)}
-              className="h-8 p-0 w-8"
-            >
-              {isCollapsed ? (
-                <ChevronRight className="h-4 w-4" />
-              ) : (
-                <ChevronLeft className="h-4 w-4" />
-              )}
-            </Button>
-          </div>
-        )}
+        {/* Toggle Button */}
+        <div className="flex justify-end pt-4 mt-auto">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsCollapsed(!isCollapsed)}
+            className="h-8 p-0 w-8"
+          >
+            {isCollapsed ? (
+              <ChevronRight className="h-4 w-4" />
+            ) : (
+              <ChevronLeft className="h-4 w-4" />
+            )}
+          </Button>
+        </div>
       </nav>
     </div>
   )
