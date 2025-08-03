@@ -9,6 +9,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { StartupBase } from '@/types/startup'
 import UploadLogo from '@/components/ui/UploadLogo'
+import { DeleteStartupDialog } from './DeleteStartupDialog'
+import { Trash2 } from 'lucide-react'
 import { StatusSelect } from '@/components/ui/StatusSelect'
 
 interface StartupEditFormProps {
@@ -25,6 +27,7 @@ export const StartupEditForm = memo(function StartupEditForm({ startup, userId }
   const [oldLogoPath, setOldLogoPath] = useState<string | null>(null)
   const [isLogoUploaded, setIsLogoUploaded] = useState(false) // Track if logo was uploaded in this session
   const [formInitialized, setFormInitialized] = useState(false)
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [formData, setFormData] = useState({
     name: '',
     summary: '',
@@ -97,6 +100,11 @@ export const StartupEditForm = memo(function StartupEditForm({ startup, userId }
   const handleCancel = async () => {
     await cleanupUploadedFiles()
     router.push(`/startups/${startup.id}`)
+  }
+
+  const handleDeleteSuccess = () => {
+    // Redirect to startups page after successful deletion
+    router.push('/startups')
   }
 
   // Initialize form data with startup data
@@ -293,6 +301,7 @@ export const StartupEditForm = memo(function StartupEditForm({ startup, userId }
   if (!formInitialized) return null
 
   return (
+    <>
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Name Field */}
       <div>
@@ -495,6 +504,35 @@ export const StartupEditForm = memo(function StartupEditForm({ startup, userId }
           Cancel
         </Button>
       </div>
+
+      {/* Danger Zone */}
+      <div className="pt-8 mt-8 border-t border-gray-200">
+        <div className="bg-red-50 border border-red-200 rounded-lg p-6">
+          <h3 className="text-lg font-medium text-red-900 mb-2">Danger Zone</h3>
+          <p className="text-sm text-red-700 mb-4">
+            Once you delete a startup, there is no going back. Please be certain.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setShowDeleteDialog(true)}
+            disabled={isLoading}
+            className="border-red-300 text-red-700 hover:bg-red-50 hover:border-red-400"
+          >
+            <Trash2 className="mr-2 h-4 w-4" />
+            Delete Startup
+          </Button>
+        </div>
+      </div>
     </form>
+
+    <DeleteStartupDialog
+      open={showDeleteDialog}
+      onOpenChange={setShowDeleteDialog}
+      startupId={startup.id}
+      startupName={startup.name}
+      onSuccess={handleDeleteSuccess}
+    />
+    </>
   )
 })

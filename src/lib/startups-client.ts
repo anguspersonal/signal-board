@@ -90,4 +90,70 @@ export async function getUserEngagementsClient(): Promise<{
   const interested = data?.filter(e => e.type === 'interest').map(e => e.startup_id) || []
 
   return { saved, interested }
+}
+
+export async function deleteStartupClient(startupId: string): Promise<boolean> {
+  const supabase = createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  )
+
+  // Get current user
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) {
+    console.error('User not authenticated')
+    return false
+  }
+
+  // First verify the user owns this startup
+  const { data: startup, error: fetchError } = await supabase
+    .from('startups')
+    .select('user_id, logo_url')
+    .eq('id', startupId)
+    .single()
+
+  if (fetchError || !startup) {
+    console.error('Error fetching startup or startup not found:', fetchError)
+    return false
+  }
+
+  if (startup.user_id !== user.id) {
+    console.error('User does not own this startup')
+    return false
+  }
+
+  // Delete the startup from database
+  const { error: deleteError } = await supabase
+    .from('startups')
+    .delete()
+    .eq('id', startupId)
+    .eq('user_id', user.id) // Double-check ownership in RLS
+
+  if (deleteError) {
+    console.error('Error deleting startup:', deleteError)
+    return false
+  }
+
+  // Clean up logo file if it exists
+  if (startup.logo_url) {
+    try {
+      // Extract path from URL if it's a full URL
+      const logoUrl = startup.logo_url
+      let logoPath = logoUrl
+      
+      // If it's a full supabase URL, extract just the path
+      if (logoUrl.includes('/storage/v1/object/public/startup-logos/')) {
+        logoPath = logoUrl.split('/storage/v1/object/public/startup-logos/')[1]
+      }
+      
+      await supabase.storage
+        .from('startup-logos')
+        .remove([logoPath])
+    } catch (cleanupError) {
+      console.error('Error cleaning up logo file:', cleanupError)
+      // Don't fail the deletion if logo cleanup fails
+    }
+  }
+
+  return true
 } 

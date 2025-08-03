@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { StartupWithRatings } from '@/types/startup'
 import { toggleStartupEngagementClient } from '@/lib/startups-client'
+import { DeleteStartupDialog } from './DeleteStartupDialog'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { getRatingColor, formatRating, cn } from '@/lib/utils'
 import { useDrawer } from '@/components/DrawerContext'
@@ -44,6 +45,7 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
   const [user, setUser] = useState<{ id: string } | null>(null)
   const [loading, setLoading] = useState(false)
   const [localStartup, setLocalStartup] = useState(startup)
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const isDesktop = useMediaQuery('(min-width: 768px)')
 
   // Get the authenticated user
@@ -85,22 +87,14 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
     }
   }
 
-  const handleDelete = async () => {
+  const handleDeleteClick = () => {
     if (!user || !isOwner) return
-    
-    if (confirm('Are you sure you want to delete this startup?')) {
-      setLoading(true)
-      try {
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 500))
-        
-        onUpdate?.()
-      } catch {
-        // console.error('Error deleting startup:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
+    setShowDeleteDialog(true)
+  }
+
+  const handleDeleteSuccess = () => {
+    // Call onUpdate to refresh the parent component's state
+    onUpdate?.()
   }
 
   const handleCardClick = () => {
@@ -140,13 +134,14 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
   }
 
   return (
+    <>
     <Card 
       className={cn(
         "cursor-pointer transition-all duration-200 w-full hover:shadow-lg hover:bg-muted/10 flex flex-col",
         {
           "ring-2 ring-blue-600": selected
         }
-      )} 
+      )}
       onClick={handleCardClick}
     >
       <CardHeader className="pb-3">
@@ -217,7 +212,7 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
                           <Edit className="mr-2 h-4 w-4" />
                           Edit
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={handleDelete} className="text-red-600">
+                        <DropdownMenuItem onClick={handleDeleteClick} className="text-red-600">
                           <Trash2 className="mr-2 h-4 w-4" />
                           Delete
                         </DropdownMenuItem>
@@ -338,5 +333,14 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
         </div>
       </CardContent>
     </Card>
+
+    <DeleteStartupDialog
+      open={showDeleteDialog}
+      onOpenChange={setShowDeleteDialog}
+      startupId={startup.id}
+      startupName={startup.name}
+      onSuccess={handleDeleteSuccess}
+    />
+  </>
   )
 })
