@@ -27,6 +27,7 @@ export interface StartupBase {
   id: string
   user_id: string
   name: string
+  one_liner?: string
   description: string
   summary?: string
   tags?: string[]
@@ -34,6 +35,7 @@ export interface StartupBase {
   visibility: 'public' | 'invite-only' | 'private'
   created_at: string
   status?: string
+  status_number?: number;
   asks_and_opportunities?: string
   website_url?: string
   your_involvement?: string
@@ -82,4 +84,4 @@ export interface StartupAccess {
   role: 'viewer' | 'commenter' | 'editor'
 }
 
-export type StartupAccessRole = 'viewer' | 'commenter' | 'editor' 
+export type StartupAccessRole = 'viewer' | 'commenter' | 'editor'
