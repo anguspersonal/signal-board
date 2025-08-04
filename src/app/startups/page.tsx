@@ -1,13 +1,13 @@
 import { getPageLayout, getAuthenticatedUser } from '@/lib/page-layout'
 import { getFilteredStartups } from '@/lib/startups'
 import { StartupsClient } from './StartupsClient'
-import { decodeFilters, decodeSort, getSearchTerm, sanitizeFilters } from '@/lib/url'
+import { getSearchTerm } from '@/lib/url'
 
-type SearchParamsProps = {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
-}
-
-export default async function StartupsPage({ searchParams }: SearchParamsProps) {
+export default async function StartupsPage({
+  searchParams,
+}: {
+  searchParams: { [key: string]: string | string[] | undefined }
+}) {
   // Get authenticated user and profile
   const { user, userProfile } = await getAuthenticatedUser()
 
@@ -18,7 +18,7 @@ export default async function StartupsPage({ searchParams }: SearchParamsProps) 
   })
 
   // Parse URL search parameters
-  const params = await searchParams
+  const params = searchParams
   const urlSearchParams = new URLSearchParams()
   Object.entries(params).forEach(([key, value]) => {
     if (typeof value === 'string') {
@@ -28,10 +28,7 @@ export default async function StartupsPage({ searchParams }: SearchParamsProps) 
     }
   })
 
-  // Parse URL parameters with fallbacks
-  const urlFilters = decodeFilters(urlSearchParams)
-  const sanitizedFilters = sanitizeFilters(urlFilters)
-  const urlSort = decodeSort(urlSearchParams.get('sort') || '')
+  // Parse URL parameters
   const urlSearchTerm = getSearchTerm(urlSearchParams)
 
   return getPageLayout(
@@ -39,8 +36,6 @@ export default async function StartupsPage({ searchParams }: SearchParamsProps) 
     userProfile,
     <StartupsClient 
       startups={startups}
-      urlFilters={sanitizedFilters}
-      urlSort={urlSort}
       urlSearchTerm={urlSearchTerm}
     />,
     {}
