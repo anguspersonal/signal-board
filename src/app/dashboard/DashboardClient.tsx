@@ -1,7 +1,7 @@
 'use client'
 
 import { memo } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Plus } from 'lucide-react'
@@ -25,6 +25,9 @@ export const DashboardClient = memo(function DashboardClient({
   const allTags = Array.from(new Set(startups.flatMap(s => s.tags ?? [])));
 
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const isSaved = searchParams.get('saved') === 'true'
+  const defaultTab = isSaved ? 'saved' : 'my-startups'
 
   const defaultFilters = {
     status: [], // Show ALL startups regardless of status
@@ -33,7 +36,7 @@ export const DashboardClient = memo(function DashboardClient({
   };
 
   const defaultSort: SortConfig[] = [
-    { key: 'created_at', direction: 'desc' },
+    { key: 'created_at', direction: 'asc' },
     { key: 'name', direction: 'asc' },
   ];
 
@@ -57,10 +60,20 @@ export const DashboardClient = memo(function DashboardClient({
       </div>
 
       {/* Main Content */}
-      <Tabs defaultValue="my-startups" className="space-y-6">
+      <Tabs defaultValue={defaultTab} className="space-y-6">
         <TabsList>
-          <TabsTrigger value="my-startups">My Startups</TabsTrigger>
-          <TabsTrigger value="saved">Saved</TabsTrigger>
+          <TabsTrigger
+              value="my-startups"
+              onClick={() => router.replace('/dashboard')}
+            >
+              My Startups
+            </TabsTrigger>
+          <TabsTrigger
+              value="saved"
+              onClick={() => router.replace('/dashboard?saved=true')}
+            >
+              Saved
+            </TabsTrigger>
         </TabsList>
 
         <TabsContent value="my-startups" className="space-y-6">

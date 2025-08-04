@@ -7,7 +7,7 @@ import StartupFilterPanel from "./StartupFilterPanel";
 import StartupControlBar from "@/components/startup/StartupControlBar";
 import StartupActiveFilters from "@/components/startup/StartupActiveFilters";
 import StartupSortPanel from "@/components/startup/StartupSortPanel";
-import { createQueryString } from "@/lib/url";
+import { createQueryString, decodeFilters, decodeSort, getSearchTerm } from "@/lib/url";
 
 export type SortOption = "created_at" | "name" | "avg_rating" | "status_number";
 export type SortConfig = { key: SortOption; direction: "asc" | "desc" };
@@ -37,26 +37,41 @@ export default function StartupListControls({
   children,
 }: StartupListControlsProps) {
   const router = useRouter();
-  const [searchTerm, setSearchTerm] = useState(defaultSearchTerm);
+  // Parse any existing query parameters on initial mount so that switching tabs retains state.
+  const paramsInit = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const decodedFiltersInit = paramsInit ? decodeFilters(paramsInit) : {};
+  const decodedSortInit = paramsInit && paramsInit.get('sort') ? decodeSort(paramsInit.get('sort')!) : [];
+  const decodedSearchInit = paramsInit ? getSearchTerm(paramsInit) : '';
+
   const initialFilters: FilterValues = {
+    status: decodedFiltersInit.status ?? (defaultFilters.status ?? []),
+    tags: decodedFiltersInit.tags ?? (defaultFilters.tags ?? []),
+    rating: decodedFiltersInit.rating ?? (defaultFilters.rating ?? { min: 0, max: 5 }),
+  };
+  const initialSort: SortConfig[] = decodedSortInit.length > 0 ? decodedSortInit : defaultSort;
+  const initialSearchTerm = decodedSearchInit || defaultSearchTerm;
+
+  const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
+  
+  // Defaults for the current preset/view (e.g. Active Only).
+  const presetDefaults: FilterValues = {
     status: defaultFilters.status ?? [],
     tags: defaultFilters.tags ?? [],
     rating: defaultFilters.rating ?? { min: 0, max: 5 },
   };
-  
-  // True base defaults for reset (not influenced by URL parameters)
+
+  // Absolute baseline defaults used when hitting "Reset All" (Startups spec).
   const resetDefaults: FilterValues = {
-    status: [], // Show ALL startups regardless of status
+    status: [],
     tags: [],
     rating: { min: 0, max: 5 },
   };
-  const resetDefaultSort: SortConfig[] = [
-    { key: 'status_number', direction: 'asc' },
-    { key: 'name', direction: 'desc' },
-  ];
+  // The base "default" sort for this instance – mirrors the defaultSort passed from parent.
+  // Using a separate constant makes it easy to compare against when determining custom state.
+  const resetDefaultSort: SortConfig[] = defaultSort;
   
   const [filters, setFilters] = useState<FilterValues>(initialFilters);
-  const [sort, setSort] = useState<SortConfig[]>(defaultSort);
+    const [sort, setSort] = useState<SortConfig[]>(initialSort);
   const [showFilters, setShowFilters] = useState(false);
   const [showSort, setShowSort] = useState(false);
   const [isTabSwitching, setIsTabSwitching] = useState(false);
@@ -109,28 +124,40 @@ export default function StartupListControls({
   // Check if current state is custom (different from defaults)
   const isCustomState = !(
     searchTerm === "" &&
-    arraysEqual(filters.status, resetDefaults.status) &&
-    arraysEqual(filters.tags, resetDefaults.tags) &&
-    filters.rating.min === resetDefaults.rating.min &&
-    filters.rating.max === resetDefaults.rating.max &&
+    arraysEqual(filters.status, presetDefaults.status) &&
+    arraysEqual(filters.tags, presetDefaults.tags) &&
+    filters.rating.min === presetDefaults.rating.min &&
+    filters.rating.max === presetDefaults.rating.max &&
     sortConfigsEqual(sort, resetDefaultSort)
   );
 
   // Debounced URL update function
   const updateURL = useCallback(() => {
-    // Only update URL if we're on the startups page and not switching tabs
+    // Sync URL when on /startups OR /dashboard (filters shared between tabs via URL).
     const currentPath = window.location.pathname;
-    if (currentPath === '/startups' && !isTabSwitching) {
-      // Omit sort from URL when it matches the provided defaultSort to keep the base URL clean
+    if ((currentPath === '/startups' || currentPath === '/dashboard') && !isTabSwitching) {
+      // Omit sort when it matches the instance's default to keep URL tidy
       const sortToEncode = sortConfigsEqual(sort, defaultSort) ? [] : sort;
       const queryString = createQueryString(filters, sortToEncode, searchTerm);
-      const newUrl = queryString ? `/startups?${queryString}` : '/startups';
 
-      // Only update the URL if it actually needs to change. This prevents
-      // unnecessary navigations that can cause an infinite re-render loop.
+      // Preserve the saved=true flag on /dashboard when switching tabs
+      const existingParams = new URLSearchParams(window.location.search);
+      const savedFlag = currentPath === '/dashboard' && existingParams.get('saved') === 'true';
+
+      const parts: string[] = [];
+      if (savedFlag) parts.push('saved=true');
+      if (queryString) parts.push(queryString);
+
+      let newUrl = currentPath;
+      if (parts.length > 0) {
+        newUrl += `?${parts.join('&')}`;
+      }
+
+      // Prevent needless navigations
       const currentSearch = window.location.search;
       if (newUrl !== `${currentPath}${currentSearch}`) {
-        router.replace(newUrl, { scroll: false });
+        // Update URL without triggering Next.js navigation / re-render
+        window.history.replaceState({}, '', newUrl);
       }
     }
   }, [filters, sort, searchTerm, router, isTabSwitching, defaultSort]);
@@ -222,8 +249,16 @@ export default function StartupListControls({
     setSort(resetDefaultSort);
     setShowFilters(false);
     setShowSort(false);
-    // Reset URL to clean state
-    router.replace('/startups', { scroll: false });
+
+    const currentPath = window.location.pathname;
+    if (currentPath === '/startups') {
+      window.history.replaceState({}, '', '/startups');
+    } else if (currentPath === '/dashboard') {
+      const existingParams = new URLSearchParams(window.location.search);
+      const savedFlag = existingParams.get('saved') === 'true';
+      const resetUrl = savedFlag ? '/dashboard?saved=true' : '/dashboard';
+      window.history.replaceState({}, '', resetUrl);
+    }
   };
 
   const filteredAndSortedStartups = useMemo(() => {
@@ -317,7 +352,7 @@ export default function StartupListControls({
         searchTerm={searchTerm}
         filters={filters}
         sort={sort}
-        defaultFilters={resetDefaults}
+        defaultFilters={presetDefaults}
         defaultSort={resetDefaultSort}
         viewType={viewType}
         onRemoveSearch={() => setSearchTerm("")}

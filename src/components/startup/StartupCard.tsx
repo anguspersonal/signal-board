@@ -27,6 +27,16 @@ import {
 import { StartupWithRatings } from '@/types/startup'
 import { toggleStartupEngagementClient } from '@/lib/startups-client'
 import { DeleteStartupDialog } from './DeleteStartupDialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+} from '@/components/ui/alert-dialog'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { getRatingColor, formatRating, cn } from '@/lib/utils'
 import { useDrawer } from '@/components/DrawerContext'
@@ -46,6 +56,7 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
   const [loading, setLoading] = useState(false)
   const [localStartup, setLocalStartup] = useState(startup)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
+  const [showUnsaveDialog, setShowUnsaveDialog] = useState(false)
   const isDesktop = useMediaQuery('(min-width: 768px)')
 
   // Get the authenticated user
@@ -67,25 +78,54 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
 
   const isOwner = localStartup.user_id === user?.id
 
+  // When viewing the Saved tab, hide cards that have just been unsaved.
+  const isSavedView = typeof window !== 'undefined' &&
+    window.location.pathname === '/dashboard' &&
+    new URLSearchParams(window.location.search).get('saved') === 'true';
+
+  if (isSavedView && !localStartup.saved) {
+    return null;
+  }
+
   const handleSaveToggle = async () => {
-    if (!user) return
-    
-    setLoading(true)
+    if (!user) return;
+
+    const isSavedView = typeof window !== 'undefined' &&
+      window.location.pathname === '/dashboard' &&
+      new URLSearchParams(window.location.search).get('saved') === 'true';
+
+    // If attempting to unsave while in the Saved view, confirm first
+    if (localStartup.saved && isSavedView) {
+      setShowUnsaveDialog(true);
+      return;
+    }
+
+    await executeToggle();
+  };
+
+  const executeToggle = async () => {
+    const isSavedView = typeof window !== 'undefined' &&
+      window.location.pathname === '/dashboard' &&
+      new URLSearchParams(window.location.search).get('saved') === 'true';
+    setLoading(true);
     try {
-      const success = await toggleStartupEngagementClient(localStartup.id, 'saved')
+      const success = await toggleStartupEngagementClient(localStartup.id, 'saved');
       if (success) {
-        setLocalStartup(prev => ({
-          ...prev,
-          saved: !prev.saved
-        }))
-        onUpdate?.()
+        const wasSaved = localStartup.saved;
+        setLocalStartup(prev => ({ ...prev, saved: !prev.saved }));
+
+        // Optimistically remove card from Saved view without reload
+        if (isSavedView && wasSaved) {
+          onUpdate?.();
+        }
       }
     } catch (error) {
-      console.error('Error toggling save:', error)
+      console.error('Error toggling save:', error);
     } finally {
-      setLoading(false)
+      setLoading(false);
+      setShowUnsaveDialog(false);
     }
-  }
+  };
 
   const handleDeleteClick = () => {
     if (!user || !isOwner) return
@@ -222,7 +262,7 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
                     {/* Non-Owner Only Actions */}
                     {!isOwner && (
                       <DropdownMenuItem onClick={handleSaveToggle} disabled={loading}>
-                        <Bookmark className={`fill-current mr-2 h-4 w-4 ${localStartup.saved ? '' : ''}`} />
+                        <Bookmark className={`mr-2 h-4 w-4 ${localStartup.saved ? 'fill-current text-blue-600' : 'text-slate-400'}`} />
                         {localStartup.saved ? 'Unsave' : 'Save'}
                       </DropdownMenuItem>
                     )}
@@ -326,7 +366,7 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
                 className="aria-label h-8 p-0 w-8"
                 aria-label={localStartup.saved ? 'Unsave startup' : 'Save startup'}
               >
-                <Bookmark className={`fill-current h-4 text-blue-600 w-4 ${localStartup.saved ? '' : 'text-slate-400'}`} />
+                <Bookmark className={`h-4 w-4 ${localStartup.saved ? 'fill-current text-blue-600' : 'text-slate-400'}`} />
               </Button>
             )}
           </div>
@@ -341,6 +381,24 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
       startupName={startup.name}
       onSuccess={handleDeleteSuccess}
     />
+
+    {/* Confirm Unsave Dialog */}
+    <AlertDialog open={showUnsaveDialog} onOpenChange={setShowUnsaveDialog}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remove Bookmark</AlertDialogTitle>
+          <AlertDialogDescription>
+            Are you sure you want to remove this startup from your saved list?
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={loading}>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={executeToggle} disabled={loading}>
+            {loading ? 'Updating...' : 'Remove'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </>
   )
 })
