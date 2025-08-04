@@ -1,8 +1,9 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { X, Search, ArrowUp, ArrowDown, ChevronUp, ChevronDown } from "lucide-react";
+import { X, Search, ArrowUp, ArrowDown, ChevronUp, ChevronDown, ChevronRight, ChevronLeft } from "lucide-react";
 import { SortConfig, FilterValues } from "@/components/startup-list/StartupListControls";
 import { STARTUP_STATUSES } from "@/lib/constants";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -12,6 +13,9 @@ type StartupActiveFiltersProps = {
   searchTerm: string;
   filters: FilterValues;
   sort: SortConfig[];
+  defaultFilters: FilterValues;
+  defaultSort: SortConfig[];
+  viewType?: "default" | "active" | "highly-rated" | "custom";
   onRemoveSearch: () => void;
   onRemoveStatusFilter: (status: string | null) => void;
   onRemoveTagFilter: (tag: string) => void;
@@ -22,7 +26,6 @@ type StartupActiveFiltersProps = {
   onMoveSortUp: (index: number) => void;
   onMoveSortDown: (index: number) => void;
   onToggleSortDirection: (index: number) => void;
-  onClearAll: () => void;
 };
 
 const sortOptionLabels: Record<string, string> = {
@@ -36,6 +39,9 @@ export default function StartupActiveFilters({
   searchTerm,
   filters,
   sort,
+  defaultFilters,
+  defaultSort,
+  viewType = "default",
   onRemoveSearch,
   onRemoveStatusFilter,
   onRemoveTagFilter,
@@ -46,8 +52,61 @@ export default function StartupActiveFilters({
   onMoveSortUp,
   onMoveSortDown,
   onToggleSortDirection,
-  onClearAll,
 }: StartupActiveFiltersProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  // Helper function to check if arrays are equal
+  const arraysEqual = (a: (string | null)[], b: (string | null)[]) => {
+    if (a.length !== b.length) return false;
+    const aSorted = [...a].sort();
+    const bSorted = [...b].sort();
+    return aSorted.every((val, index) => val === bSorted[index]);
+  };
+
+  // Helper function to check if sort configs are equal
+  const sortConfigsEqual = (a: SortConfig[], b: SortConfig[]) => {
+    if (a.length !== b.length) return false;
+    return a.every((sortA, index) => {
+      const sortB = b[index];
+      return sortA.key === sortB.key && sortA.direction === sortB.direction;
+    });
+  };
+
+  // Check if current state matches defaults
+  const isDefaultState = 
+    searchTerm === "" &&
+    arraysEqual(filters.status, defaultFilters.status) &&
+    arraysEqual(filters.tags, defaultFilters.tags) &&
+    filters.rating.min === defaultFilters.rating.min &&
+    filters.rating.max === defaultFilters.rating.max &&
+    sortConfigsEqual(sort, defaultSort);
+
+  // Determine view label based on preset type and customization
+  const getViewLabel = () => {
+    if (isDefaultState) {
+      switch (viewType) {
+        case "active":
+          return "Active View";
+        case "highly-rated":
+          return "Highly Rated View";
+        default:
+          return "Default View";
+      }
+    } else {
+      return "Custom View";
+    }
+  };
+
+  // Auto-expand when state becomes custom, auto-collapse when state becomes default
+  useEffect(() => {
+    if (!isDefaultState) {
+      setIsExpanded(true);
+    } else {
+      // Reset to collapsed when returning to default state
+      setIsExpanded(false);
+    }
+  }, [isDefaultState]);
+
   const hasActiveItems = 
     searchTerm.length > 0 ||
     filters.status.length > 0 ||
@@ -59,10 +118,41 @@ export default function StartupActiveFilters({
     return null;
   }
 
+  // If default state and not manually expanded, show collapsed view
+  if (isDefaultState && !isExpanded) {
+    return (
+      <div className="flex items-center gap-2 py-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setIsExpanded(true)}
+          className="flex items-center gap-2 text-muted-foreground hover:text-foreground text-sm"
+        >
+          {getViewLabel()}
+          <ChevronRight className="h-3 w-3" />
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <TooltipProvider>
       <div className="flex flex-wrap items-center gap-2 p-3 bg-muted/30 rounded-lg border">
-        <span className="text-sm font-medium text-muted-foreground">Active:</span>
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-medium text-muted-foreground">
+            {getViewLabel()}
+          </span>
+          {isDefaultState && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsExpanded(false)}
+              className="h-auto p-0.5 hover:bg-transparent opacity-70 hover:opacity-100"
+            >
+              <ChevronLeft className="h-3 w-3" />
+            </Button>
+          )}
+        </div>
 
         {/* Search Term */}
         {searchTerm && (
@@ -207,15 +297,7 @@ export default function StartupActiveFilters({
           </Badge>
         ))}
 
-        {/* Clear All */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onClearAll}
-          className="ml-auto text-muted-foreground hover:text-foreground"
-        >
-          Clear All
-        </Button>
+
       </div>
     </TooltipProvider>
   );

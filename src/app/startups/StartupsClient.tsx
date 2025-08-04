@@ -1,24 +1,33 @@
 'use client'
 
 import { StartupWithRatings } from '@/types/startup'
-import StartupListControls, { SortConfig, FilterValues } from '@/components/startup-list/StartupListControls'
+import StartupListControls, { SortConfig } from '@/components/startup-list/StartupListControls'
 import { ExploreGridClient } from '@/components/startup/ExploreGridClient'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 interface StartupsClientProps {
   startups: StartupWithRatings[]
-  urlFilters?: FilterValues
-  urlSort?: SortConfig[]
   urlSearchTerm?: string
 }
 
 export function StartupsClient({ 
   startups, 
-  urlFilters, 
-  urlSort, 
   urlSearchTerm 
 }: StartupsClientProps) {
-  // Default filters and sort when no URL parameters are present
-  const baseDefaultFilters = {
+  // Preset view configurations
+  const allStartupsFilters = {
+    status: [], // Show ALL startups regardless of status
+    tags: [],
+    rating: { min: 0, max: 5 },
+  };
+
+  const activeOnlyFilters = {
+    status: ['Active'],
+    tags: [],
+    rating: { min: 0, max: 5 },
+  };
+
+  const highlyRatedFilters = {
     status: [
       'Discovery',
       'Active',
@@ -27,7 +36,7 @@ export function StartupsClient({
       null,
     ],
     tags: [],
-    rating: { min: 0, max: 5 },
+    rating: { min: 4, max: 5 },
   };
 
   const baseDefaultSort: SortConfig[] = [
@@ -35,34 +44,82 @@ export function StartupsClient({
     { key: 'avg_rating', direction: 'desc' },
   ];
 
-  // Use URL parameters if available, otherwise use base defaults
-  const defaultFilters = urlFilters && (
-    urlFilters.status?.length || 
-    urlFilters.tags?.length || 
-    urlFilters.rating?.min !== 0 || 
-    urlFilters.rating?.max !== 5
-  ) ? urlFilters : baseDefaultFilters;
+  // For the "All Startups" tab we always start from a clean slate.
+  // Any filters present in the URL are ignored so switching back
+  // to this tab restores the un-filtered view.
+  const defaultFilters = allStartupsFilters;
 
-  const defaultSort = (urlSort && urlSort.length > 0) ? urlSort : baseDefaultSort;
   const defaultSearchTerm = urlSearchTerm || "";
 
   const allTags = Array.from(new Set(startups.flatMap(s => s.tags ?? [])));
   
   return (
-    <StartupListControls
-      startups={startups}
-      defaultFilters={defaultFilters}
-      defaultSort={defaultSort}
-      defaultSearchTerm={defaultSearchTerm}
-      allTags={allTags}
-    >
-      {(filteredStartups) => (
-        <ExploreGridClient
-          variant="explore"
-          startups={filteredStartups}
-          showOwner={true}
-        />
-      )}
-    </StartupListControls>
-  )
+    <div className="space-y-6">
+      <Tabs defaultValue="all-startups" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="all-startups">All Startups</TabsTrigger>
+          <TabsTrigger value="active-only">Active Only</TabsTrigger>
+          <TabsTrigger value="highly-rated">Highly Rated</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="all-startups" className="space-y-6">
+          <StartupListControls
+            key="all-startups"
+            startups={startups}
+            defaultFilters={defaultFilters}
+            defaultSort={baseDefaultSort}
+            defaultSearchTerm={defaultSearchTerm}
+            allTags={allTags}
+            viewType="default"
+          >
+            {(filteredStartups) => (
+              <ExploreGridClient
+                variant="explore"
+                startups={filteredStartups}
+                showOwner={true}
+              />
+            )}
+          </StartupListControls>
+        </TabsContent>
+
+        <TabsContent value="active-only" className="space-y-6">
+          <StartupListControls
+            key="active-only"
+            startups={startups}
+            defaultFilters={activeOnlyFilters}
+            defaultSort={baseDefaultSort}
+            allTags={allTags}
+            viewType="active"
+          >
+            {(filteredStartups) => (
+              <ExploreGridClient
+                variant="explore"
+                startups={filteredStartups}
+                showOwner={true}
+              />
+            )}
+          </StartupListControls>
+        </TabsContent>
+
+        <TabsContent value="highly-rated" className="space-y-6">
+          <StartupListControls
+            key="highly-rated"
+            startups={startups}
+            defaultFilters={highlyRatedFilters}
+            defaultSort={baseDefaultSort}
+            allTags={allTags}
+            viewType="highly-rated"
+          >
+            {(filteredStartups) => (
+              <ExploreGridClient
+                variant="explore"
+                startups={filteredStartups}
+                showOwner={true}
+              />
+            )}
+          </StartupListControls>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
 }

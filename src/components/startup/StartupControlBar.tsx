@@ -17,6 +17,7 @@ type StartupControlBarProps = {
   showSort: boolean;
   setShowSort: (show: boolean) => void;
   onResetAll: () => void;
+  isCustomState: boolean;
 };
 
 export default function StartupControlBar({
@@ -29,6 +30,7 @@ export default function StartupControlBar({
   showSort,
   setShowSort,
   onResetAll,
+  isCustomState,
 }: StartupControlBarProps) {
   
   // Calculate active filter count
@@ -36,9 +38,6 @@ export default function StartupControlBar({
     filters.status.length + 
     filters.tags.length + 
     ((filters.rating.min !== 0 || filters.rating.max !== 5) ? 1 : 0);
-
-  // Check if there are any active filters, sorts, or search
-  const hasActiveItems = searchTerm.length > 0 || activeFilterCount > 0 || sort.length > 0;
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -135,8 +134,8 @@ export default function StartupControlBar({
           </TooltipContent>
         </Tooltip>
 
-        {/* Reset All Button - only show when there are active items */}
-        {hasActiveItems && (
+        {/* Reset All Button - only show when there are custom filters/sorts */}
+        {isCustomState && (
           <Button
             variant="ghost"
             onClick={onResetAll}

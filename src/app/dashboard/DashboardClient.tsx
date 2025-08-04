@@ -27,12 +27,7 @@ export const DashboardClient = memo(function DashboardClient({
   const router = useRouter()
 
   const defaultFilters = {
-    status: [
-      'Discovery',
-      'Active',
-      'Back-burner',
-      null
-    ],
+    status: [], // Show ALL startups regardless of status
     tags: [],
     rating: { min: 0, max: 5 },
   };

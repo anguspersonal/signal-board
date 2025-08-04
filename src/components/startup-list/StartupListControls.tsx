@@ -23,6 +23,7 @@ type StartupListControlsProps = {
   defaultSort: SortConfig[];
   defaultSearchTerm?: string;
   allTags?: string[];
+  viewType?: "default" | "active" | "highly-rated" | "custom";
   children: (filteredStartups: StartupWithRatings[]) => ReactNode;
 };
 
@@ -32,6 +33,7 @@ export default function StartupListControls({
   defaultSort,
   defaultSearchTerm = "",
   allTags = [],
+  viewType = "default",
   children,
 }: StartupListControlsProps) {
   const router = useRouter();
@@ -41,21 +43,97 @@ export default function StartupListControls({
     tags: defaultFilters.tags ?? [],
     rating: defaultFilters.rating ?? { min: 0, max: 5 },
   };
+  
+  // True base defaults for reset (not influenced by URL parameters)
+  const resetDefaults: FilterValues = {
+    status: [], // Show ALL startups regardless of status
+    tags: [],
+    rating: { min: 0, max: 5 },
+  };
+  const resetDefaultSort: SortConfig[] = [
+    { key: 'status_number', direction: 'asc' },
+    { key: 'name', direction: 'desc' },
+  ];
+  
   const [filters, setFilters] = useState<FilterValues>(initialFilters);
   const [sort, setSort] = useState<SortConfig[]>(defaultSort);
   const [showFilters, setShowFilters] = useState(false);
   const [showSort, setShowSort] = useState(false);
+  const [isTabSwitching, setIsTabSwitching] = useState(false);
+
+  // Helper function to check if arrays are equal
+  const arraysEqual = (a: (string | null)[], b: (string | null)[]) => {
+    if (a.length !== b.length) return false;
+    const aSorted = [...a].sort();
+    const bSorted = [...b].sort();
+    return aSorted.every((val, index) => val === bSorted[index]);
+  };
+
+  // Helper function to check if sort configs are equal
+  const sortConfigsEqual = (a: SortConfig[], b: SortConfig[]) => {
+    if (a.length !== b.length) return false;
+    return a.every((sortA, index) => {
+      const sortB = b[index];
+      return sortA.key === sortB.key && sortA.direction === sortB.direction;
+    });
+  };
+
+  // Reset state when defaultFilters change (e.g., when switching tabs)
+  useEffect(() => {
+    setIsTabSwitching(true);
+    
+    const newFilters: FilterValues = {
+      status: defaultFilters.status ?? [],
+      tags: defaultFilters.tags ?? [],
+      rating: defaultFilters.rating ?? { min: 0, max: 5 },
+    };
+    setFilters(newFilters);
+    setSort(defaultSort);
+    setSearchTerm(defaultSearchTerm);
+    setShowFilters(false);
+    setShowSort(false);
+    
+    // AGGRESSIVE URL clearing - force clean URL for tab switches
+    const currentPath = window.location.pathname;
+    // Only clear the URL if there are query parameters present.
+    if (currentPath === '/startups' && window.location.search) {
+      // Force immediate URL clean-up without triggering a navigation.
+      window.history.replaceState({}, '', '/startups');
+      // Do NOT call router.replace here unless the path truly changes, to avoid a re-render loop.
+    }
+    
+    // Reset tab switching flag after a brief delay
+    setTimeout(() => setIsTabSwitching(false), 100);
+  }, [defaultFilters.status, defaultFilters.tags, defaultFilters.rating, defaultSort, defaultSearchTerm, router]);
+
+  // Check if current state is custom (different from defaults)
+  const isCustomState = !(
+    searchTerm === "" &&
+    arraysEqual(filters.status, resetDefaults.status) &&
+    arraysEqual(filters.tags, resetDefaults.tags) &&
+    filters.rating.min === resetDefaults.rating.min &&
+    filters.rating.max === resetDefaults.rating.max &&
+    sortConfigsEqual(sort, resetDefaultSort)
+  );
 
   // Debounced URL update function
   const updateURL = useCallback(() => {
-    // Only update URL if we're on the startups page
+    // Only update URL if we're on the startups page and not switching tabs
     const currentPath = window.location.pathname;
-    if (currentPath === '/startups') {
-      const queryString = createQueryString(filters, sort, searchTerm);
+    if (currentPath === '/startups' && !isTabSwitching) {
+      // Omit sort from URL when it matches the provided defaultSort to keep the base URL clean
+      const sortToEncode = sortConfigsEqual(sort, defaultSort) ? [] : sort;
+      const queryString = createQueryString(filters, sortToEncode, searchTerm);
       const newUrl = queryString ? `/startups?${queryString}` : '/startups';
-      router.replace(newUrl, { scroll: false });
+
+      // Only update the URL if it actually needs to change. This prevents
+      // unnecessary navigations that can cause an infinite re-render loop.
+      const currentSearch = window.location.search;
+      if (newUrl !== `${currentPath}${currentSearch}`) {
+        router.replace(newUrl, { scroll: false });
+      }
     }
-  }, [filters, sort, searchTerm, router]);
+  }, [filters, sort, searchTerm, router, isTabSwitching, defaultSort]);
 
   // Debounce URL updates to avoid rapid changes
   useEffect(() => {
@@ -137,17 +215,15 @@ export default function StartupListControls({
     });
   };
 
-  // Reset all filters, sorts, and search
+  // Reset all filters, sorts, and search to true base defaults
   const resetAll = () => {
     setSearchTerm("");
-    setFilters(initialFilters);
-    setSort([]);
+    setFilters(resetDefaults);
+    setSort(resetDefaultSort);
     setShowFilters(false);
     setShowSort(false);
-  };
-
-  const clearAll = () => {
-    resetAll();
+    // Reset URL to clean state
+    router.replace('/startups', { scroll: false });
   };
 
   const filteredAndSortedStartups = useMemo(() => {
@@ -233,6 +309,7 @@ export default function StartupListControls({
         showSort={showSort}
         setShowSort={setShowSort}
         onResetAll={resetAll}
+        isCustomState={isCustomState}
       />
 
       {/* Active Filters Display */}
@@ -240,6 +317,9 @@ export default function StartupListControls({
         searchTerm={searchTerm}
         filters={filters}
         sort={sort}
+        defaultFilters={resetDefaults}
+        defaultSort={resetDefaultSort}
+        viewType={viewType}
         onRemoveSearch={() => setSearchTerm("")}
         onRemoveStatusFilter={removeStatusFilter}
         onRemoveTagFilter={removeTagFilter}
@@ -250,7 +330,6 @@ export default function StartupListControls({
         onMoveSortUp={moveSortUp}
         onMoveSortDown={moveSortDown}
         onToggleSortDirection={toggleSortDirection}
-        onClearAll={clearAll}
       />
 
       {/* Filter Panel */}
