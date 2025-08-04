@@ -5,7 +5,7 @@ import { StartupWithRatings } from '@/types/startup'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Star, MessageCircle, Heart, Share2, ExternalLink, Edit, Bookmark, Trash2 } from 'lucide-react'
+import { Star, MessageCircle, Share2, ExternalLink, Edit, Bookmark, Trash2 } from 'lucide-react'
 import Image from 'next/image'
 import { toggleStartupEngagementClient } from '@/lib/startups-client'
 import { StartupRatingForm } from '@/components/StartupRatingForm'
@@ -138,24 +138,7 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
     }
   }
 
-  const handleInterestToggle = async () => {
-    if (!user) return
-    
-    setIsLoading(true)
-    try {
-      const success = await toggleStartupEngagementClient(startup.id, 'interest')
-      if (success) {
-        setLocalStartup(prev => ({
-          ...prev,
-          interested: !prev.interested
-        }))
-      }
-    } catch (error) {
-      console.error('Error toggling interest:', error)
-    } finally {
-      setIsLoading(false)
-    }
-  }
+
 
   const handleShare = async () => {
     if (navigator.share) {
@@ -236,28 +219,16 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
             </Button>
           )}
           {user && (
-            <>
-              <Button 
-                variant={localStartup.saved ? "default" : "outline"} 
-                size="sm"
-                onClick={handleSaveToggle}
-                disabled={isLoading}
-              >
-                <Bookmark className={`w-4 h-4 mr-2 ${localStartup.saved ? 'fill-current' : ''}`} />
-                <span className="md:hidden truncate">{localStartup.saved ? 'Saved' : 'Save'}</span>
-                <span className="hidden md:inline truncate">{localStartup.saved ? 'Saved' : 'Save'}</span>
-              </Button>
-              <Button 
-                variant={localStartup.interested ? "default" : "outline"} 
-                size="sm"
-                onClick={handleInterestToggle}
-                disabled={isLoading}
-              >
-                <MessageCircle className={`w-4 h-4 mr-2 ${localStartup.interested ? 'fill-current' : ''}`} />
-                <span className="md:hidden truncate">{localStartup.interested ? 'Interested' : 'Interest'}</span>
-                <span className="hidden md:inline truncate">{localStartup.interested ? 'Interested' : 'Express Interest'}</span>
-              </Button>
-            </>
+            <Button 
+              variant={localStartup.saved ? "default" : "outline"} 
+              size="sm"
+              onClick={handleSaveToggle}
+              disabled={isLoading}
+            >
+              <Bookmark className={`w-4 h-4 mr-2 ${localStartup.saved ? 'fill-current' : ''}`} />
+              <span className="md:hidden truncate">{localStartup.saved ? 'Saved' : 'Save'}</span>
+              <span className="hidden md:inline truncate">{localStartup.saved ? 'Saved' : 'Save'}</span>
+            </Button>
           )}
           <Button variant="outline" size="sm" onClick={handleShare}>
             <Share2 className="w-4 h-4 mr-2" />
@@ -565,12 +536,6 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
                   <Bookmark className={`w-5 h-5 ${localStartup.saved ? 'text-blue-500 fill-current' : 'text-gray-400'}`} />
                   <span className="text-sm text-slate-600">
                     {localStartup.saved ? 'You saved this startup' : 'Not saved'}
-                  </span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Heart className={`w-5 h-5 ${localStartup.interested ? 'text-red-500 fill-current' : 'text-gray-400'}`} />
-                  <span className="text-sm text-slate-600">
-                    {localStartup.interested ? 'You expressed interest' : 'No interest expressed'}
                   </span>
                 </div>
               </div>
