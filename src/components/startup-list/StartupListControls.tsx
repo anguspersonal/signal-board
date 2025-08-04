@@ -48,9 +48,13 @@ export default function StartupListControls({
 
   // Debounced URL update function
   const updateURL = useCallback(() => {
-    const queryString = createQueryString(filters, sort, searchTerm);
-    const newUrl = queryString ? `/startups?${queryString}` : '/startups';
-    router.replace(newUrl, { scroll: false });
+    // Only update URL if we're on the startups page
+    const currentPath = window.location.pathname;
+    if (currentPath === '/startups') {
+      const queryString = createQueryString(filters, sort, searchTerm);
+      const newUrl = queryString ? `/startups?${queryString}` : '/startups';
+      router.replace(newUrl, { scroll: false });
+    }
   }, [filters, sort, searchTerm, router]);
 
   // Debounce URL updates to avoid rapid changes
@@ -116,6 +120,20 @@ export default function StartupListControls({
     setFilters({
       ...filters,
       rating: { min: 0, max: 5 }
+    });
+  };
+
+  const removeAllStatusFilters = () => {
+    setFilters({
+      ...filters,
+      status: []
+    });
+  };
+
+  const removeAllTagFilters = () => {
+    setFilters({
+      ...filters,
+      tags: []
     });
   };
 
@@ -226,6 +244,8 @@ export default function StartupListControls({
         onRemoveStatusFilter={removeStatusFilter}
         onRemoveTagFilter={removeTagFilter}
         onRemoveRatingFilter={removeRatingFilter}
+        onRemoveAllStatusFilters={removeAllStatusFilters}
+        onRemoveAllTagFilters={removeAllTagFilters}
         onRemoveSortConfig={removeSortConfig}
         onMoveSortUp={moveSortUp}
         onMoveSortDown={moveSortDown}

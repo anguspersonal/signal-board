@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Search, Filter, ArrowUpDown, RotateCcw } from "lucide-react";
 import { SortConfig, FilterValues } from "@/components/startup-list/StartupListControls";
 
@@ -88,38 +89,51 @@ export default function StartupControlBar({
       </div>
 
       {/* Control Buttons */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-shrink-0 order-2 sm:order-2">
+      <TooltipProvider>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-shrink-0 order-2 sm:order-2">
         {/* Filter Toggle */}
-        <Button
-          variant={showFilters ? "default" : "outline"}
-          onClick={() => setShowFilters(!showFilters)}
-          className="flex items-center justify-center gap-2 w-full sm:w-auto"
-        >
-          <Filter className="h-4 w-4" />
-          Filters
-          <span className="hidden sm:inline"> (F)</span>
-          {activeFilterCount > 0 && (
-            <span className="bg-primary-foreground text-primary px-1.5 py-0.5 rounded-full text-xs font-medium">
-              {activeFilterCount}
-            </span>
-          )}
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant={showFilters ? "default" : "outline"}
+              onClick={() => setShowFilters(!showFilters)}
+              className="flex items-center justify-center gap-2 w-full sm:w-auto"
+            >
+              <Filter className="h-4 w-4" />
+              Filters
+              {activeFilterCount > 0 && (
+                <span className="bg-primary-foreground text-primary px-1.5 py-0.5 rounded-full text-xs font-medium">
+                  {activeFilterCount}
+                </span>
+              )}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>Press F to toggle filters</p>
+          </TooltipContent>
+        </Tooltip>
 
         {/* Sort Toggle */}
-        <Button
-          variant={showSort ? "default" : "outline"}
-          onClick={() => setShowSort(!showSort)}
-          className="flex items-center justify-center gap-2 w-full sm:w-auto"
-        >
-          <ArrowUpDown className="h-4 w-4" />
-          Sort
-          <span className="hidden sm:inline"> (S)</span>
-          {sort.length > 0 && (
-            <span className="bg-primary-foreground text-primary px-1.5 py-0.5 rounded-full text-xs font-medium">
-              {sort.length}
-            </span>
-          )}
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant={showSort ? "default" : "outline"}
+              onClick={() => setShowSort(!showSort)}
+              className="flex items-center justify-center gap-2 w-full sm:w-auto"
+            >
+              <ArrowUpDown className="h-4 w-4" />
+              Sort
+              {sort.length > 0 && (
+                <span className="bg-primary-foreground text-primary px-1.5 py-0.5 rounded-full text-xs font-medium">
+                  {sort.length}
+                </span>
+              )}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>Press S to toggle sort</p>
+          </TooltipContent>
+        </Tooltip>
 
         {/* Reset All Button - only show when there are active items */}
         {hasActiveItems && (
@@ -132,7 +146,8 @@ export default function StartupControlBar({
             Reset All
           </Button>
         )}
-      </div>
+        </div>
+      </TooltipProvider>
     </div>
   );
 }

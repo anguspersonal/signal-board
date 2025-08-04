@@ -6,6 +6,7 @@ import { X, Search, ArrowUp, ArrowDown, ChevronUp, ChevronDown } from "lucide-re
 import { SortConfig, FilterValues } from "@/components/startup-list/StartupListControls";
 import { STARTUP_STATUSES } from "@/lib/constants";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import FilterSummaryChip from "../startup-list/FilterSummaryChip";
 
 type StartupActiveFiltersProps = {
   searchTerm: string;
@@ -15,6 +16,8 @@ type StartupActiveFiltersProps = {
   onRemoveStatusFilter: (status: string | null) => void;
   onRemoveTagFilter: (tag: string) => void;
   onRemoveRatingFilter: () => void;
+  onRemoveAllStatusFilters: () => void;
+  onRemoveAllTagFilters: () => void;
   onRemoveSortConfig: (index: number) => void;
   onMoveSortUp: (index: number) => void;
   onMoveSortDown: (index: number) => void;
@@ -37,6 +40,8 @@ export default function StartupActiveFilters({
   onRemoveStatusFilter,
   onRemoveTagFilter,
   onRemoveRatingFilter,
+  onRemoveAllStatusFilters,
+  onRemoveAllTagFilters,
   onRemoveSortConfig,
   onMoveSortUp,
   onMoveSortDown,
@@ -76,48 +81,38 @@ export default function StartupActiveFilters({
         )}
 
         {/* Status Filters */}
-        {filters.status.map((status) => (
-          <Badge key={status || "null"} variant="secondary" className="flex items-center gap-1 pr-1">
-            {status === null ? "No Status" : STARTUP_STATUSES[status]?.label || status}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-auto p-0.5 hover:bg-transparent"
-              onClick={() => onRemoveStatusFilter(status)}
-            >
-              <X className="h-3 w-3" />
-            </Button>
-          </Badge>
-        ))}
+        {filters.status.length > 0 && (
+          <FilterSummaryChip
+            label="Status"
+            values={filters.status.map(status => status || "null")}
+            displayValues={filters.status.map(status => 
+              status === null ? "No Status" : STARTUP_STATUSES[status]?.label || status
+            )}
+            onRemoveAll={onRemoveAllStatusFilters}
+            onRemoveValue={(value) => onRemoveStatusFilter(value === "null" ? null : value)}
+          />
+        )}
 
         {/* Tag Filters */}
-        {filters.tags.map((tag) => (
-          <Badge key={tag} variant="secondary" className="flex items-center gap-1 pr-1">
-            #{tag}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-auto p-0.5 hover:bg-transparent"
-              onClick={() => onRemoveTagFilter(tag)}
-            >
-              <X className="h-3 w-3" />
-            </Button>
-          </Badge>
-        ))}
+        {filters.tags.length > 0 && (
+          <FilterSummaryChip
+            label="Tags"
+            values={filters.tags}
+            displayValues={filters.tags.map(tag => `#${tag}`)}
+            onRemoveAll={onRemoveAllTagFilters}
+            onRemoveValue={onRemoveTagFilter}
+          />
+        )}
 
         {/* Rating Filter */}
         {(filters.rating.min !== 0 || filters.rating.max !== 5) && (
-          <Badge variant="secondary" className="flex items-center gap-1 pr-1">
-            Rating: {filters.rating.min}–{filters.rating.max}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-auto p-0.5 hover:bg-transparent"
-              onClick={onRemoveRatingFilter}
-            >
-              <X className="h-3 w-3" />
-            </Button>
-          </Badge>
+          <FilterSummaryChip
+            label="Rating"
+            values={[`${filters.rating.min}–${filters.rating.max}`]}
+            onRemoveAll={onRemoveRatingFilter}
+            onRemoveValue={onRemoveRatingFilter}
+            showPopover={false}
+          />
         )}
 
         {/* Sort Configs */}
