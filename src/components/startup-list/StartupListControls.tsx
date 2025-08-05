@@ -2,7 +2,7 @@
 
 import { StartupWithRatings } from "@/types/startup";
 import { useState, useMemo, ReactNode, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+
 import StartupFilterPanel from "./StartupFilterPanel";
 import StartupControlBar from "@/components/startup/StartupControlBar";
 import StartupActiveFilters from "@/components/startup/StartupActiveFilters";
@@ -36,7 +36,7 @@ export default function StartupListControls({
   viewType = "default",
   children,
 }: StartupListControlsProps) {
-  const router = useRouter();
+
   // Parse any existing query parameters on initial mount so that switching tabs retains state.
   const paramsInit = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const decodedFiltersInit = paramsInit ? decodeFilters(paramsInit) : {};
@@ -112,7 +112,7 @@ export default function StartupListControls({
     
     // Reset tab switching flag after a brief delay
     setTimeout(() => setIsTabSwitching(false), 100);
-  }, [defaultFilters.status, defaultFilters.tags, defaultFilters.rating, defaultSort, defaultSearchTerm, router]);
+  }, [defaultFilters.status, defaultFilters.tags, defaultFilters.rating, defaultSort, defaultSearchTerm]);
 
   // Check if current state is custom (different from defaults)
   const isCustomState = !(
@@ -155,7 +155,7 @@ export default function StartupListControls({
         window.history.replaceState({}, '', newUrl);
       }
     }
-  }, [filters, sort, searchTerm, router, isTabSwitching, defaultSort]);
+  }, [filters, sort, searchTerm, isTabSwitching, defaultSort]);
 
   // Debounce URL updates to avoid rapid changes
   useEffect(() => {

@@ -122,7 +122,8 @@ export async function deleteStartupClient(startupId: string): Promise<boolean> {
     return false
   }
 
-  // Delete the startup from database
+  // Related rows are removed automatically via ON DELETE CASCADE on
+  // foreign-key constraints, so we can delete the startup record directly.
   const { error: deleteError } = await supabase
     .from('startups')
     .delete()
