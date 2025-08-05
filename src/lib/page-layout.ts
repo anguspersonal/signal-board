@@ -1,9 +1,9 @@
 import React from 'react'
 import { createClient } from '@/lib/supabase'
 import { getUserProfileServer, UserProfile } from '@/lib/profile-server'
-import { AppLayout } from '@/components/AppLayout'
+import { AppLayout } from '@/layout/AppLayout'
 import { Navigation } from '@/components/Navigation'
-import { SideNavigation } from '@/components/SideNavigation'
+import { SideNavigation } from '@/layout/SideNavigation'
 import { redirect } from 'next/navigation'
 
 interface User {
