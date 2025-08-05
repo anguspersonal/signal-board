@@ -70,20 +70,7 @@ export default function Home() {
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
       )
 
-      // If this is a login attempt, check if the user exists first
-      if (isLogin) {
-        const { data: existingUser } = await supabase
-          .from('users')
-          .select('id')
-          .eq('email', email)
-          .maybeSingle()
 
-        if (!existingUser) {
-          setMessage('We couldn\'t find an account with that email. Want to create one?')
-          setLoading(false)
-          return
-        }
-      }
 
       // Handle magic link authentication
       const { error } = await supabase.auth.signInWithOtp({ 
@@ -127,12 +114,13 @@ export default function Home() {
           <div className="space-y-8">
             <div className="space-y-4">
               <h1 className="text-5xl font-bold text-slate-900 leading-tight">
-                Network-Driven
-                <span className="text-blue-600"> Startup Discovery</span>
+                Angus Hally's <section></section>
+                <span className="text-blue-600"> Startup Portfolio</span>
               </h1>
               <p className="text-xl text-slate-600 leading-relaxed">
-                A private platform for contributors, investors, and advisors to showcase 
-                and discover promising startups through trusted networks.
+              You’ve been invited to my private portfolio of early-stage startups — ventures I’ve come across, worked with, backed, passed on, or exited. 
+              This site is primarily a private platform for contributors, investors, and advisors to showcase 
+                and discover promising startups through their own trusted networks.
               </p>
             </div>
 
@@ -176,6 +164,9 @@ export default function Home() {
                   <p className="text-sm text-slate-600">Share insights and collaborate with invited stakeholders</p>
                 </div>
               </div>
+              <div className="flex items-start space-x-3">
+                <p>If you’d like to know more about me, visit <a href="https://angushally.com/collab" className="text-blue-600 underline">angushally.com/collab</a> or <a href="https://angushally.com/contact" className="text-blue-600 underline">get in touch</a>.</p>
+              </div>
             </div>
           </div>
 
@@ -183,11 +174,11 @@ export default function Home() {
           <div className="bg-white rounded-2xl shadow-xl p-8 space-y-6">
             <div className="text-center space-y-2">
               <h2 className="text-2xl font-bold text-slate-900">
-                {isLogin ? 'Welcome Back' : 'Get Started'}
+                Welcome
               </h2>
               <p className="text-slate-600">
                 {isLogin 
-                  ? 'Sign in to access your startup portfolio'
+                  ? 'Sign in to access my startup portfolio'
                   : 'Join the network of startup operators'
                 }
               </p>
