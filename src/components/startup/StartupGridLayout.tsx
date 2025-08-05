@@ -11,19 +11,19 @@ import { StartupDetailDrawer } from '@/components/startup/StartupDetailDrawer'
 import { StartupGrid } from '@/components/startup/StartupGrid'
 import { useDrawer } from '@/components/DrawerContext'
 
-interface ExploreGridClientProps {
+interface StartupGridLayoutProps {
   variant: 'dashboard' | 'explore'
   startups: StartupWithRatings[]
   showOwner?: boolean
   emptyStateContext?: 'dashboard-saved' | 'startups' | 'default'
 }
 
-export const ExploreGridClient = memo(function ExploreGridClient({ 
+export const StartupGridLayout = memo(function StartupGridLayout({ 
   variant, 
   startups, 
   showOwner = true,
   emptyStateContext = 'default'
-}: ExploreGridClientProps) {
+}: StartupGridLayoutProps) {
   const [user, setUser] = useState<{ id: string } | null>(null)
   const { selectedStartupId, setSelectedStartupId } = useDrawer()
   

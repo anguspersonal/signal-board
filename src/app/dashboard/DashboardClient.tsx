@@ -8,7 +8,7 @@ import { Plus } from 'lucide-react'
 import { getDisplayName } from '@/lib/profile'
 import { StartupWithRatings } from '@/types/startup'
 import { UserProfile } from '@/lib/profile'
-import { ExploreGridClient } from '@/components/startup/ExploreGridClient'
+import { StartupGridLayout } from '@/components/startup/StartupGridLayout'
 import StartupListControls, { SortConfig } from '@/components/startup-list/StartupListControls'
 
 interface DashboardClientProps {
@@ -86,7 +86,7 @@ export const DashboardClient = memo(function DashboardClient({
             allTags={allTags}
           >
             {(filteredStartups) => (
-              <ExploreGridClient
+              <StartupGridLayout
                 variant="dashboard"
                 startups={filteredStartups}
                 showOwner={false}
@@ -103,7 +103,7 @@ export const DashboardClient = memo(function DashboardClient({
             allTags={allTags}
           >
             {(filteredStartups) => (
-              <ExploreGridClient
+              <StartupGridLayout
                 variant="dashboard"
                 startups={filteredStartups}
                 showOwner={true}

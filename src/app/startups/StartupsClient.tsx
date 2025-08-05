@@ -2,7 +2,7 @@
 
 import { StartupWithRatings } from '@/types/startup'
 import StartupListControls, { SortConfig } from '@/components/startup-list/StartupListControls'
-import { ExploreGridClient } from '@/components/startup/ExploreGridClient'
+import { StartupGridLayout } from '@/components/startup/StartupGridLayout'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 interface StartupsClientProps {
@@ -73,7 +73,7 @@ export function StartupsClient({
             viewType="default"
           >
             {(filteredStartups) => (
-              <ExploreGridClient
+              <StartupGridLayout
                 variant="explore"
                 startups={filteredStartups}
                 showOwner={true}
@@ -93,7 +93,7 @@ export function StartupsClient({
             viewType="active"
           >
             {(filteredStartups) => (
-              <ExploreGridClient
+              <StartupGridLayout
                 variant="explore"
                 startups={filteredStartups}
                 showOwner={true}
@@ -113,7 +113,7 @@ export function StartupsClient({
             viewType="highly-rated"
           >
             {(filteredStartups) => (
-              <ExploreGridClient
+              <StartupGridLayout
                 variant="explore"
                 startups={filteredStartups}
                 showOwner={true}
