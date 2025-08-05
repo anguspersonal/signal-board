@@ -15,9 +15,15 @@ interface ExploreGridClientProps {
   variant: 'dashboard' | 'explore'
   startups: StartupWithRatings[]
   showOwner?: boolean
+  emptyStateContext?: 'dashboard-saved' | 'startups' | 'default'
 }
 
-export const ExploreGridClient = memo(function ExploreGridClient({ variant, startups, showOwner = true }: ExploreGridClientProps) {
+export const ExploreGridClient = memo(function ExploreGridClient({ 
+  variant, 
+  startups, 
+  showOwner = true,
+  emptyStateContext = 'default'
+}: ExploreGridClientProps) {
   const [user, setUser] = useState<{ id: string } | null>(null)
   const { selectedStartupId, setSelectedStartupId } = useDrawer()
   
@@ -126,6 +132,7 @@ export const ExploreGridClient = memo(function ExploreGridClient({ variant, star
             showOwner={showOwner}
             onSelectStartup={handleStartupClick}
             selectedStartupId={selectedStartupId}
+            emptyStateContext={emptyStateContext}
           />
         </div>
 

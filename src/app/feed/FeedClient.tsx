@@ -265,7 +265,6 @@ export const FeedClient = memo(function FeedClient({
                 <StartupCard 
                   startup={startup}
                   showOwner={true}
-                  onUpdate={() => {}}
                 />
               </div>
             ))}

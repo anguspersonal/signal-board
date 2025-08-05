@@ -29,6 +29,8 @@ export const DashboardClient = memo(function DashboardClient({
   const isSaved = searchParams.get('saved') === 'true'
   const defaultTab = isSaved ? 'saved' : 'my-startups'
 
+
+
   const defaultFilters = {
     status: [], // Show ALL startups regardless of status
     tags: [],
@@ -105,6 +107,7 @@ export const DashboardClient = memo(function DashboardClient({
                 variant="dashboard"
                 startups={filteredStartups}
                 showOwner={true}
+                emptyStateContext="dashboard-saved"
               />
             )}
           </StartupListControls>

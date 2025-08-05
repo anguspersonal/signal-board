@@ -44,17 +44,17 @@ import { useDrawer } from '@/components/DrawerContext'
 interface StartupCardProps {
   startup: StartupWithRatings
   showOwner?: boolean
-  onUpdate?: () => void
   onClick?: (id: string) => void
   selected?: boolean
 }
 
-export const StartupCard = memo(function StartupCard({ startup, showOwner = false, onUpdate, onClick, selected }: StartupCardProps) {
+export const StartupCard = memo(function StartupCard({ startup, showOwner = false, onClick, selected }: StartupCardProps) {
   const router = useRouter()
-  const { setSelectedStartupId } = useDrawer()
+  const { selectedStartupId, setSelectedStartupId } = useDrawer()
   const [user, setUser] = useState<{ id: string } | null>(null)
   const [loading, setLoading] = useState(false)
   const [localStartup, setLocalStartup] = useState(startup)
+  const [isDeleted, setIsDeleted] = useState(false)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [showUnsaveDialog, setShowUnsaveDialog] = useState(false)
   const isDesktop = useMediaQuery('(min-width: 768px)')
@@ -87,6 +87,11 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
     return null;
   }
 
+  // Hide card if it has been deleted
+  if (isDeleted) {
+    return null;
+  }
+
   const handleSaveToggle = async () => {
     if (!user) return;
 
@@ -104,20 +109,12 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
   };
 
   const executeToggle = async () => {
-    const isSavedView = typeof window !== 'undefined' &&
-      window.location.pathname === '/dashboard' &&
-      new URLSearchParams(window.location.search).get('saved') === 'true';
     setLoading(true);
     try {
       const success = await toggleStartupEngagementClient(localStartup.id, 'saved');
       if (success) {
-        const wasSaved = localStartup.saved;
         setLocalStartup(prev => ({ ...prev, saved: !prev.saved }));
-
-        // Optimistically remove card from Saved view without reload
-        if (isSavedView && wasSaved) {
-          onUpdate?.();
-        }
+        // Card will hide itself due to !localStartup.saved check above
       }
     } catch (error) {
       console.error('Error toggling save:', error);
@@ -133,8 +130,25 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
   }
 
   const handleDeleteSuccess = () => {
-    // Call onUpdate to refresh the parent component's state
-    onUpdate?.()
+    // Optimistic update: hide this card immediately
+    setIsDeleted(true)
+    
+    // If this startup is currently selected in the drawer, close it
+    if (selectedStartupId === startup.id) {
+      setSelectedStartupId(null)
+      
+      // Clean up URL if it contains this startup ID
+      const currentUrl = new URL(window.location.href)
+      if (currentUrl.searchParams.get('startupId') === startup.id) {
+        currentUrl.searchParams.delete('startupId')
+        window.history.replaceState({}, '', currentUrl.toString())
+      }
+    }
+    
+    // If user is on the dedicated startup detail page, redirect to startups list
+    if (window.location.pathname === `/startups/${startup.id}`) {
+      router.push('/startups')
+    }
   }
 
   const handleCardClick = () => {

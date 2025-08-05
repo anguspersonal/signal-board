@@ -77,6 +77,7 @@ export function StartupsClient({
                 variant="explore"
                 startups={filteredStartups}
                 showOwner={true}
+                emptyStateContext="startups"
               />
             )}
           </StartupListControls>
@@ -96,6 +97,7 @@ export function StartupsClient({
                 variant="explore"
                 startups={filteredStartups}
                 showOwner={true}
+                emptyStateContext="startups"
               />
             )}
           </StartupListControls>
@@ -115,6 +117,7 @@ export function StartupsClient({
                 variant="explore"
                 startups={filteredStartups}
                 showOwner={true}
+                emptyStateContext="startups"
               />
             )}
           </StartupListControls>
