@@ -523,7 +523,7 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
         </Card>
       )}
 
-      {/* Engagement */}
+      {/* Engagement 
       <Card>
         <CardHeader>
           <CardTitle>Engagement</CardTitle>
@@ -532,12 +532,6 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
           <div className="space-y-4">
             {user && (
               <div className="flex items-center space-x-4">
-                <div className="flex items-center space-x-2">
-                  <Bookmark className={`w-5 h-5 ${localStartup.saved ? 'text-blue-500 fill-current' : 'text-gray-400'}`} />
-                  <span className="text-sm text-slate-600">
-                    {localStartup.saved ? 'You saved this startup' : 'Not saved'}
-                  </span>
-                </div>
               </div>
             )}
             <div className="text-sm text-slate-500">
@@ -546,6 +540,7 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
           </div>
         </CardContent>
       </Card>
+      */}
     </div>
   )
 } 

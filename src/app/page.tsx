@@ -46,8 +46,8 @@ export default function Home() {
         const { data: { user } } = await supabase.auth.getUser()
         
         if (user) {
-          // User is authenticated, redirect to dashboard
-          router.replace('/dashboard')
+          // User is authenticated, redirect to startups
+          router.replace('/startups')
         }
       } catch (error) {
         console.error('Error checking authentication:', error)

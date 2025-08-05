@@ -24,10 +24,10 @@ function AuthCallbackContent() {
         const { data: { user } } = await supabase.auth.getUser()
         
         if (user) {
-          logger.debug('User already authenticated, redirecting to dashboard')
+          logger.debug('User already authenticated, redirecting to startups')
           // Clean up the URL by removing query string before redirect
-          window.history.replaceState(null, '', '/dashboard')
-          router.replace('/dashboard')
+          window.history.replaceState(null, '', '/startups')
+          router.replace('/startups')
           return
         }
 
@@ -71,9 +71,9 @@ function AuthCallbackContent() {
           }
           
           // Clean up the URL by removing query string before redirect
-          window.history.replaceState(null, '', '/dashboard')
-          // Redirect to dashboard page after successful authentication
-          router.replace('/dashboard')
+          window.history.replaceState(null, '', '/startups')
+          // Redirect to startups page after successful authentication
+          router.replace('/startups')
         } else {
           setError('No session created')
           setIsLoading(false)
