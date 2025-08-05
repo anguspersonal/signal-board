@@ -162,7 +162,10 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
       // Open drawer on desktop if no onClick provided
       setSelectedStartupId(startup.id)
     } else {
-      // Navigate to detail page on mobile
+      // Navigate to detail page on mobile and store scroll position
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem('gridScroll', window.scrollY.toString())
+      }
       router.push(`/startups/${startup.id}`)
     }
   }

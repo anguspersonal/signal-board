@@ -13,6 +13,8 @@ interface StartupGridProps {
   className?: string
   selectedStartupId?: string | null
   emptyStateContext?: 'dashboard-saved' | 'startups' | 'default'
+  columnCount?: number
+  isMobile?: boolean
 }
 
 export const StartupGrid = memo(function StartupGrid({ 
@@ -21,7 +23,9 @@ export const StartupGrid = memo(function StartupGrid({
   onSelectStartup,
   className,
   selectedStartupId,
-  emptyStateContext = 'default'
+  emptyStateContext = 'default',
+  columnCount = 1,
+  isMobile = false
 }: StartupGridProps) {
   // Debug logging
   // console.log('StartupGrid - onSelectStartup function exists:', !!onSelectStartup)
@@ -63,22 +67,23 @@ export const StartupGrid = memo(function StartupGrid({
   }
 
   return (
-    <div 
+    <div
+      style={{ gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))` }}
       className={cn(
-        "grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3 transition-all duration-300 px-4",
+        "grid gap-4 transition-all duration-300",
+        isMobile ? "px-0" : "px-4 md:px-6",
         className
       )}
     >
       {startups.map((startup) => {
         return (
-          <StartupCard 
+          <StartupCard
             key={startup.id}
-            startup={startup} 
+            startup={startup}
             showOwner={showOwner}
-            onClick={(id) => {
-              // console.log('StartupGrid - StartupCard onClick called with id:', id)
+            onClick={!isMobile ? (id) => {
               onSelectStartup?.(id)
-            }}
+            } : undefined}
             selected={startup.id === selectedStartupId}
           />
         )

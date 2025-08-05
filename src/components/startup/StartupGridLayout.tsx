@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, memo, useEffect, useCallback, useMemo, useRef } from 'react'
+
 import { createBrowserClient } from '@supabase/ssr'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -10,6 +11,66 @@ import { StartupWithRatings } from '@/types/startup'
 import { StartupDetailDrawer } from '@/components/startup/StartupDetailDrawer'
 import { StartupGrid } from '@/components/startup/StartupGrid'
 import { useDrawer } from '@/components/DrawerContext'
+
+// Responsive grid configuration hook
+function useGridConfig(containerRef: React.RefObject<HTMLDivElement | null>, drawerOpen: boolean) {
+  const [columnCount, setColumnCount] = useState(1)
+  const [isMobile, setIsMobile] = useState(false)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    const mediaQuery = window.matchMedia('(max-width: 767px)')
+
+    const updateConfig = () => {
+      const mobile = mediaQuery.matches
+      setIsMobile(mobile)
+
+      if (!containerRef.current) {
+        setColumnCount(1)
+        return
+      }
+
+      // Account for drawer width on desktop
+      const drawerWidth = drawerOpen && !mobile ? 480 : 0
+      const minCardWidth = 280
+      const maxColumns = 4
+
+      const availableWidth = containerRef.current.offsetWidth - drawerWidth
+      const tentativeColumns = Math.max(1, Math.floor(availableWidth / minCardWidth))
+      const columns = Math.min(maxColumns, tentativeColumns)
+
+      setColumnCount(columns)
+    }
+
+    updateConfig()
+
+    // Observe resize of container and window
+    const resizeObserver = new ResizeObserver(updateConfig)
+    if (containerRef.current) resizeObserver.observe(containerRef.current)
+    window.addEventListener('resize', updateConfig)
+    const handleChange = () => updateConfig()
+
+    if (mediaQuery.addEventListener) {
+      mediaQuery.addEventListener('change', handleChange)
+    } else {
+      // Fallback for browsers that support the older API
+      mediaQuery.addListener(handleChange)
+    }
+
+    return () => {
+      resizeObserver.disconnect()
+      window.removeEventListener('resize', updateConfig)
+      if (mediaQuery.removeEventListener) {
+        mediaQuery.removeEventListener('change', handleChange)
+      } else {
+        mediaQuery.removeListener(handleChange)
+      }
+    }
+  }, [containerRef, drawerOpen])
+
+  return { columnCount, isMobile }
+}
 
 interface StartupGridLayoutProps {
   variant: 'dashboard' | 'explore'
@@ -26,6 +87,10 @@ export const StartupGridLayout = memo(function StartupGridLayout({
 }: StartupGridLayoutProps) {
   const [user, setUser] = useState<{ id: string } | null>(null)
   const { selectedStartupId, setSelectedStartupId } = useDrawer()
+  
+  // Ref for measuring container width
+  const containerRef = useRef<HTMLDivElement>(null)
+  const { columnCount, isMobile } = useGridConfig(containerRef, !!selectedStartupId)
   
   // Track when drawer has been manually closed to prevent rehydration
   const hasClosedDrawerRef = useRef(false)
@@ -45,6 +110,17 @@ export const StartupGridLayout = memo(function StartupGridLayout({
       }
     }
     getUser()
+  }, [])
+
+  // Restore scroll position if available
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = sessionStorage.getItem('gridScroll')
+      if (saved) {
+        window.scrollTo(0, parseInt(saved, 10))
+        sessionStorage.removeItem('gridScroll')
+      }
+    }
   }, [])
 
   // Deep linking: Check URL for startupId on initial load (explore variant only)
@@ -125,14 +201,16 @@ export const StartupGridLayout = memo(function StartupGridLayout({
       {/* Main Content with Unified Side-by-Side Layout */}
       <div className="flex w-full rounded-xl border border-border bg-card shadow-sm p-4 md:p-6">
         {/* Grid Area */}
-        <div className="transition-all duration-300 flex-1">
+        <div ref={containerRef} className="transition-all duration-300 flex-1">
           {/* Startups Grid */}
           <StartupGrid
             startups={startups}
             showOwner={showOwner}
-            onSelectStartup={handleStartupClick}
+            onSelectStartup={!isMobile ? handleStartupClick : undefined}
             selectedStartupId={selectedStartupId}
             emptyStateContext={emptyStateContext}
+            columnCount={columnCount}
+            isMobile={isMobile}
           />
         </div>
 
