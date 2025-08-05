@@ -108,14 +108,7 @@ export default function StartupListControls({
     setShowFilters(false);
     setShowSort(false);
     
-    // AGGRESSIVE URL clearing - force clean URL for tab switches
-    const currentPath = window.location.pathname;
-    // Only clear the URL if there are query parameters present.
-    if (currentPath === '/startups' && window.location.search) {
-      // Force immediate URL clean-up without triggering a navigation.
-      window.history.replaceState({}, '', '/startups');
-      // Do NOT call router.replace here unless the path truly changes, to avoid a re-render loop.
-    }
+
     
     // Reset tab switching flag after a brief delay
     setTimeout(() => setIsTabSwitching(false), 100);
@@ -143,9 +136,11 @@ export default function StartupListControls({
       // Preserve the saved=true flag on /dashboard when switching tabs
       const existingParams = new URLSearchParams(window.location.search);
       const savedFlag = currentPath === '/dashboard' && existingParams.get('saved') === 'true';
+      const startupId = currentPath === '/startups' ? existingParams.get('startupId') : null;
 
       const parts: string[] = [];
       if (savedFlag) parts.push('saved=true');
+      if (startupId) parts.push(`startupId=${startupId}`);
       if (queryString) parts.push(queryString);
 
       let newUrl = currentPath;

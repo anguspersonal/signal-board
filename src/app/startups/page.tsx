@@ -6,7 +6,7 @@ import { getSearchTerm } from '@/lib/url'
 export default async function StartupsPage({
   searchParams,
 }: {
-  searchParams: { [key: string]: string | string[] | undefined }
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   // Get authenticated user and profile
   const { user, userProfile } = await getAuthenticatedUser()
@@ -18,7 +18,7 @@ export default async function StartupsPage({
   })
 
   // Parse URL search parameters
-  const params = searchParams
+  const params = await searchParams
   const urlSearchParams = new URLSearchParams()
   Object.entries(params).forEach(([key, value]) => {
     if (typeof value === 'string') {
