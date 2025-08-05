@@ -70,6 +70,21 @@ export default function Home() {
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
       )
 
+      // If this is a login attempt, check if the user exists first
+      if (isLogin) {
+        const { data: existingUser } = await supabase
+          .from('users')
+          .select('id')
+          .eq('email', email)
+          .maybeSingle()
+
+        if (!existingUser) {
+          setMessage('We couldn\'t find an account with that email. Want to create one?')
+          setLoading(false)
+          return
+        }
+      }
+
       // Handle magic link authentication
       const { error } = await supabase.auth.signInWithOtp({ 
         email,
@@ -265,9 +280,25 @@ export default function Home() {
             )}
 
             {message && !magicLinkSent && (
-              <div className="p-4 rounded-lg text-sm bg-red-50 text-red-700">
-                {message}
-              </div>
+              message.includes("We couldn't find an account") ? (
+                <div className="p-4 rounded-lg text-sm bg-yellow-50 text-yellow-700 space-y-2">
+                  <p>We couldn't find an account with <strong>{email}</strong>.</p>
+                  <button
+                    type="button"
+                    className="text-blue-600 hover:text-blue-700 underline font-medium"
+                    onClick={() => {
+                      setIsLogin(false)
+                      setMessage('')
+                    }}
+                  >
+                    Create an account instead
+                  </button>
+                </div>
+              ) : (
+                <div className="p-4 rounded-lg text-sm bg-red-50 text-red-700">
+                  {message}
+                </div>
+              )
             )}
           </div>
         </div>
