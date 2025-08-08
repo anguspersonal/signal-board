@@ -172,7 +172,7 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
 
   // Helper function to render stars inline
   const renderStars = (rating?: number) => {
-    if (!rating) return null
+    if (!rating || rating === 0) return null
     
     const filledStars = Math.round(rating)
     const stars = []
@@ -331,25 +331,21 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
             </a>
           )}
 
-          {/* Rating Display - Moved above tags for better hierarchy */}
-          {startup.avg_rating && (
-                          <div className="flex gap-2 items-start min-w-0">
-              <div className="flex gap-1 items-center flex-shrink-0">
-                <span className={`font-medium text-sm ${getRatingColor(startup.avg_rating)}`}>
-                  {formatRating(startup.avg_rating)}
-                </span>
-                <span className="text-slate-400 text-sm">·</span>
-                <div className="flex gap-0.5 items-center">
-                  {renderStars(startup.avg_rating)}
-                </div>
-              </div>
-              {startup.visibility === 'public' && (
-                <span className="text-slate-500 text-xs truncate">
-                  ({startup.user_ratings?.length || 0} {startup.user_ratings?.length === 1 ? 'rating' : 'ratings'})
-                </span>
-              )}
+          {/* Rating Display  */}
+          <div id="rating-display" className="flex gap-2 items-start min-w-0">
+            <div id="rating-value" className="flex gap-1 items-center flex-shrink-0">
+              <span id="rating-value-text" className={`font-medium text-sm ${startup.avg_rating === 0 ? 'text-slate-400' : startup.avg_rating && startup.avg_rating > 0 ? getRatingColor(startup.avg_rating) : 'text-slate-400'}`}>
+                {formatRating(startup.avg_rating)}
+              </span>
+                  <div id="rating-value-stars" className="flex gap-0.5 items-center">
+                    {renderStars(startup.avg_rating)}
+                  </div>
             </div>
-          )}
+            <span id="rating-count" className="text-slate-500 text-xs truncate">
+              {startup.user_ratings?.length > 1 ? startup.user_ratings?.length + ' ratings' : (startup.user_ratings?.length === 1 ? startup.user_ratings?.length + ' rating' : "")}
+            </span>
+          </div>
+          
           {/* Tags and Bookmark Row */}
           <div className="flex justify-between items-center">
             {/* Tags */}

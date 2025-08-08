@@ -11,6 +11,7 @@ import { Search, Filter, TrendingUp, Users, Heart, MessageCircle, Bookmark } fro
 import { WorkInProgress } from '@/components/WorkInProgress'
 import { StartupWithRatings } from '@/types/startup'
 import { ActivityItem } from '@/types/activity'
+import { formatRating } from '@/lib/utils'
 
 interface FeedClientProps {
   activities: ActivityItem[]
@@ -225,7 +226,7 @@ export const FeedClient = memo(function FeedClient({
                         </div>
                         <div className="text-right">
                           <div className="text-sm font-medium text-slate-900">
-                            ⭐ {activity.startup.avg_rating.toFixed(1)}
+                            ⭐ {formatRating(activity.startup.avg_rating)}
                           </div>
                         </div>
                       </div>

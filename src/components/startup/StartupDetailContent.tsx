@@ -12,6 +12,7 @@ import { StartupRatingForm } from '@/components/StartupRatingForm'
 import ReactMarkdown from 'react-markdown'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { getComments, deleteComment, createComment, StartupComment } from '@/lib/comments'
+import { formatRating } from '@/lib/utils'
 
 interface StartupDetailContentProps {
   startup: StartupWithRatings
@@ -331,11 +332,10 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
               <div className="flex items-center">
                 <Star className="w-5 h-5 mr-2 text-yellow-500" />
                 Ratings
-                {startup.avg_rating && (
-                  <span className="ml-2 text-lg font-semibold text-slate-900">
-                    {startup.avg_rating.toFixed(1)}/5
-                  </span>
-                )}
+                <span className={`ml-2 text-lg font-semibold ${startup.avg_rating === 0 ? 'text-slate-400' : startup.avg_rating && startup.avg_rating > 0 ? 'text-slate-900' : 'text-slate-400'}`}>
+        
+                  {formatRating(startup.avg_rating)}{startup.avg_rating && startup.avg_rating > 0 ? '/5' : ''}
+                </span>
               </div>
               {user && (
                 <Button

@@ -12,7 +12,16 @@ export function getRatingColor(rating: number) {
 }
 
 export function formatRating(rating?: number) {
-  if (!rating) return 'Not rated'
+  if (rating === undefined) {
+    console.error('Rating is undefined - this should not happen')
+    return ''
+  }
+  if (rating === null) {
+    return ''
+  }
+  if (rating === 0) {
+    return 'Unrated'
+  }
   return rating.toFixed(1)
 }
 
