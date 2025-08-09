@@ -54,14 +54,12 @@ export const StartupGrid = memo(function StartupGrid({
     return (
       <div className="py-12 text-center">
         <div className="mb-2 text-lg text-gray-500">No startups found</div>
-        <p className="mb-4 text-gray-400">
           <div className="flex flex-col items-center">
             <p className="mb-4">Add a startup to the platform!</p>
             <Link href="/startups/new" className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md">
               Add Startup
             </Link>
           </div>
-        </p>
       </div>
     )
   }

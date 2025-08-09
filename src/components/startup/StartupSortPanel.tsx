@@ -6,6 +6,7 @@ import { SortConfig, SortOption } from "@/components/startup-list/StartupListCon
 import { ArrowUp, ArrowDown, X, ChevronUp, ChevronDown, Plus, RotateCcw, ArrowUpDown } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
+
 type StartupSortPanelProps = {
   sort: SortConfig[];
   onMoveSortUp: (index: number) => void;

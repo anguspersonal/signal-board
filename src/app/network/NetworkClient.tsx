@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { capitalizeFirstLetter } from '@/lib/utils'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { 
@@ -260,7 +261,7 @@ export const NetworkClient = memo(function NetworkClient({
                       <div className="mt-3 flex flex-wrap gap-1">
                         {connection.tags.map((tag: string) => (
                           <Badge key={tag} variant="secondary" className="text-xs">
-                            {tag}
+                            {capitalizeFirstLetter(tag)}
                           </Badge>
                         ))}
                       </div>
@@ -296,7 +297,7 @@ export const NetworkClient = memo(function NetworkClient({
                       <div className="mt-2 flex flex-wrap gap-1">
                         {connection.tags.slice(0, 2).map((tag: string) => (
                           <Badge key={tag} variant="outline" className="text-xs">
-                            {tag}
+                            {capitalizeFirstLetter(tag)}
                           </Badge>
                         ))}
                       </div>

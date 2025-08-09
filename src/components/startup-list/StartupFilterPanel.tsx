@@ -6,6 +6,7 @@ import { Slider } from "@/components/ui/slider";
 import { STARTUP_STATUSES } from "@/lib/constants";
 import { FilterValues } from "./StartupListControls";
 import { Filter, Tag, Star } from "lucide-react";
+import { capitalizeFirstLetter } from "@/lib/utils";
 
 type StartupFilterPanelProps = {
   filters: FilterValues;
@@ -93,7 +94,7 @@ export default function StartupFilterPanel({
                       : 'bg-muted/50 text-muted-foreground border-muted hover:bg-muted hover:text-foreground'
                   }`}
                 >
-                  {tag}
+                  {capitalizeFirstLetter(tag)}
                 </span>
               ))}
             </div>

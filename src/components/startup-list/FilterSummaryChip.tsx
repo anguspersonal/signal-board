@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { X, ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 interface FilterSummaryChipProps {
   label: string;
@@ -24,6 +24,12 @@ export default function FilterSummaryChip({
   showPopover = true,
 }: FilterSummaryChipProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+
+  // Ensure component is mounted before rendering dynamic content
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
   
   if (values.length === 0) {
     return null;
@@ -39,7 +45,7 @@ export default function FilterSummaryChip({
       <span className="text-sm font-medium">{label}:</span>
       <span className="text-sm">
         {displayText}
-        {hasMore && <span className="text-muted-foreground"> +{moreCount}</span>}
+        {isMounted && hasMore && <span className="text-muted-foreground"> +{moreCount}</span>}
       </span>
       {showPopover && <ChevronDown className="h-3 w-3 ml-1" />}
       <Button

@@ -12,7 +12,7 @@ import { StartupRatingForm } from '@/components/StartupRatingForm'
 import ReactMarkdown from 'react-markdown'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { getComments, deleteComment, createComment, StartupComment } from '@/lib/comments'
-import { formatRating } from '@/lib/utils'
+import { formatRating, capitalizeFirstLetter } from '@/lib/utils'
 
 interface StartupDetailContentProps {
   startup: StartupWithRatings
@@ -255,7 +255,7 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
         <div className="flex flex-wrap gap-2">
           {startup.tags.map((tag) => (
             <Badge key={tag} variant="secondary">
-              {tag}
+              {capitalizeFirstLetter(tag)}
             </Badge>
           ))}
         </div>

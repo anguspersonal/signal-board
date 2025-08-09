@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -32,12 +32,18 @@ export default function StartupControlBar({
   onResetAll,
   isCustomState,
 }: StartupControlBarProps) {
+  const [isMounted, setIsMounted] = useState(false);
   
   // Calculate active filter count
   const activeFilterCount = 
     filters.status.length + 
     filters.tags.length + 
     ((filters.rating.min !== 0 || filters.rating.max !== 5) ? 1 : 0);
+
+  // Ensure component is mounted before rendering dynamic content
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -100,7 +106,7 @@ export default function StartupControlBar({
             >
               <Filter className="h-4 w-4" />
               Filters
-              {activeFilterCount > 0 && (
+              {isMounted && activeFilterCount > 0 && (
                 <span className="bg-primary-foreground text-primary px-1.5 py-0.5 rounded-full text-xs font-medium">
                   {activeFilterCount}
                 </span>
@@ -122,7 +128,7 @@ export default function StartupControlBar({
             >
               <ArrowUpDown className="h-4 w-4" />
               Sort
-              {sort.length > 0 && (
+              {isMounted && sort.length > 0 && (
                 <span className="bg-primary-foreground text-primary px-1.5 py-0.5 rounded-full text-xs font-medium">
                   {sort.length}
                 </span>

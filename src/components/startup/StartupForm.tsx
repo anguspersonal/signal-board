@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import UploadLogo from '@/components/ui/UploadLogo'
 import { StatusSelect } from '@/components/ui/StatusSelect'
+import { toCamelCase } from '@/lib/utils'
 
 interface StartupFormProps {
   userId: string
@@ -99,10 +100,10 @@ export const StartupForm = memo(function StartupForm({ userId }: StartupFormProp
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
       )
 
-      // Parse tags from comma-separated string
+      // Parse tags from comma-separated string and enforce CamelCase
       const tags = formData.tags
         .split(',')
-        .map(tag => tag.trim())
+        .map(tag => toCamelCase(tag.trim()))
         .filter(tag => tag.length > 0)
 
       // Create startup WITHOUT logo_url initially to avoid saving temporary URLs
@@ -277,7 +278,7 @@ export const StartupForm = memo(function StartupForm({ userId }: StartupFormProp
           aria-describedby="tags-help"
         />
         <p id="tags-help" className="text-sm text-gray-500 mt-1">
-          Add relevant tags to help others discover your startup
+          Add relevant tags to help others discover your startup. Tags will be converted to CamelCase format.
         </p>
       </div>
 

@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint src --ext .ts,.tsx",
     "cleanup:html-entities": "node scripts/cleanup-html-entities.js",
-    "cleanup:html-entities:dry-run": "node scripts/cleanup-html-entities.js --dry-run"
+    "cleanup:html-entities:dry-run": "node scripts/cleanup-html-entities.js --dry-run",
+    "analyze": "ANALYZE=true npm run build"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "^1.2.11",

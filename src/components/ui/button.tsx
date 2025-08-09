@@ -1,10 +1,12 @@
 import React from 'react'
+import { Slot } from '@radix-ui/react-slot'
 import { cn } from '@/lib/utils'
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'default' | 'outline' | 'ghost'
   size?: 'sm' | 'md' | 'lg' | 'default' | 'icon'
   children: React.ReactNode
+  asChild?: boolean
 }
 
 const buttonVariants = ({ 
@@ -35,12 +37,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({
   size = 'md', 
   className = '', 
   children, 
+  asChild = false,
   ...props 
 }, ref) => {
+  const Comp = asChild ? Slot : 'button'
+  
   return (
-    <button ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props}>
+    <Comp ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props}>
       {children}
-    </button>
+    </Comp>
   )
 })
 Button.displayName = 'Button'

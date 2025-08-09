@@ -71,7 +71,6 @@ export default function Home() {
       )
 
 
-
       // Handle magic link authentication
       const { error } = await supabase.auth.signInWithOtp({ 
         email,

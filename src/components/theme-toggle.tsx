@@ -42,35 +42,17 @@ export const ThemeToggle = memo(function ThemeToggle() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem 
-          onClick={() => {
-            try {
-              setTheme('light')
-            } catch (error) {
-              console.error('Error setting light theme:', error)
-            }
-          }}
+          onClick={() => setTheme('light')}
         >
           Light
         </DropdownMenuItem>
         <DropdownMenuItem 
-          onClick={() => {
-            try {
-              setTheme('dark')
-            } catch (error) {
-              console.error('Error setting dark theme:', error)
-            }
-          }}
+          onClick={() => setTheme('dark')}
         >
           Dark
         </DropdownMenuItem>
         <DropdownMenuItem 
-          onClick={() => {
-            try {
-              setTheme('system')
-            } catch (error) {
-              console.error('Error setting system theme:', error)
-            }
-          }}
+          onClick={() => setTheme('system')}
         >
           System
         </DropdownMenuItem>

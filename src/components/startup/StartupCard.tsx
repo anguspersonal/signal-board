@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, memo } from 'react'
+import { useState, useEffect, memo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { createBrowserClient } from '@supabase/ssr'
 import Image from 'next/image'
@@ -38,7 +38,7 @@ import {
   AlertDialogDescription,
 } from '@/components/ui/alert-dialog'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { getRatingColor, formatRating, cn } from '@/lib/utils'
+import { getRatingColor, formatRating, cn, capitalizeFirstLetter } from '@/lib/utils'
 import { useDrawer } from '@/components/DrawerContext'
 
 interface StartupCardProps {
@@ -74,41 +74,11 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
       }
     }
     getUser()
-  }, [])
+  }, []) // Empty dependency array - this effect should only run once on mount
 
   const isOwner = localStartup.user_id === user?.id
 
-  // When viewing the Saved tab, hide cards that have just been unsaved.
-  const isSavedView = typeof window !== 'undefined' &&
-    window.location.pathname === '/dashboard' &&
-    new URLSearchParams(window.location.search).get('saved') === 'true';
-
-  if (isSavedView && !localStartup.saved) {
-    return null;
-  }
-
-  // Hide card if it has been deleted
-  if (isDeleted) {
-    return null;
-  }
-
-  const handleSaveToggle = async () => {
-    if (!user) return;
-
-    const isSavedView = typeof window !== 'undefined' &&
-      window.location.pathname === '/dashboard' &&
-      new URLSearchParams(window.location.search).get('saved') === 'true';
-
-    // If attempting to unsave while in the Saved view, confirm first
-    if (localStartup.saved && isSavedView) {
-      setShowUnsaveDialog(true);
-      return;
-    }
-
-    await executeToggle();
-  };
-
-  const executeToggle = async () => {
+  const executeToggle = useCallback(async () => {
     setLoading(true);
     try {
       const success = await toggleStartupEngagementClient(localStartup.id, 'saved');
@@ -122,12 +92,28 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
       setLoading(false);
       setShowUnsaveDialog(false);
     }
-  };
+  }, [localStartup.id]);
 
-  const handleDeleteClick = () => {
+  const handleSaveToggle = useCallback(async () => {
+    if (!user) return;
+
+    const isSavedView = typeof window !== 'undefined' &&
+      window.location.pathname === '/dashboard' &&
+      new URLSearchParams(window.location.search).get('saved') === 'true';
+
+    // If attempting to unsave while in the Saved view, confirm first
+    if (localStartup.saved && isSavedView) {
+      setShowUnsaveDialog(true);
+      return;
+    }
+
+    await executeToggle();
+  }, [user, localStartup.saved, executeToggle]);
+
+  const handleDeleteClick = useCallback(() => {
     if (!user || !isOwner) return
     setShowDeleteDialog(true)
-  }
+  }, [user, isOwner])
 
   const handleDeleteSuccess = () => {
     // Optimistic update: hide this card immediately
@@ -151,7 +137,7 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
     }
   }
 
-  const handleCardClick = () => {
+  const handleCardClick = useCallback(() => {
     // console.log('StartupCard - handleCardClick called for startup:', startup.id)
    // console.log('StartupCard - onClick function exists:', !!onClick)
     
@@ -168,6 +154,20 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
       }
       router.push(`/startups/${startup.id}`)
     }
+  }, [onClick, startup.id, isDesktop, router, setSelectedStartupId])
+
+  // When viewing the Saved tab, hide cards that have just been unsaved.
+  const isSavedView = typeof window !== 'undefined' &&
+    window.location.pathname === '/dashboard' &&
+    new URLSearchParams(window.location.search).get('saved') === 'true';
+
+  if (isSavedView && !localStartup.saved) {
+    return null;
+  }
+
+  // Hide card if it has been deleted
+  if (isDeleted) {
+    return null;
   }
 
   // Helper function to render stars inline
@@ -212,8 +212,10 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
                 width={48}
                 height={48}
                 className="h-10 object-cover rounded-lg sm:h-12 sm:w-12 w-10"
-                sizes="48px"
-                priority={false}
+                sizes="(max-width: 640px) 40px, 48px"
+                loading="lazy"
+                placeholder="blur"
+                blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAIAAoDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkqGx0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknyJckliyjqTzSlT54b6bk+h0R//2Q=="
               />
             ) : (
               <div className="bg-gradient-to-br flex from-blue-500 h-10 items-center justify-center rounded-lg sm:h-12 sm:w-12 to-purple-600 w-10">
@@ -354,7 +356,7 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
                 <>
                   {startup.tags.slice(0, 3).map(tag => (
                     <Badge key={tag} variant="outline" className="text-xs text-muted-foreground border-muted px-2 py-0.5">
-                      {tag}
+                      {capitalizeFirstLetter(tag)}
                     </Badge>
                   ))}
                   {startup.tags.length > 3 && (

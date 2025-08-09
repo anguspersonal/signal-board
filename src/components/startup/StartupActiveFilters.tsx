@@ -7,6 +7,7 @@ import { X, Search, ArrowUp, ArrowDown, ChevronUp, ChevronDown, ChevronRight, Ch
 import { SortConfig, FilterValues } from "@/components/startup-list/StartupListControls";
 import { STARTUP_STATUSES } from "@/lib/constants";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { capitalizeFirstLetter } from "@/lib/utils";
 import FilterSummaryChip from "../startup-list/FilterSummaryChip";
 
 type StartupActiveFiltersProps = {
@@ -54,6 +55,12 @@ export default function StartupActiveFilters({
   onToggleSortDirection,
 }: StartupActiveFiltersProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+
+  // Ensure component is mounted before rendering dynamic content
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   // Helper function to check if arrays are equal
   const arraysEqual = (a: (string | null)[], b: (string | null)[]) => {
@@ -171,7 +178,7 @@ export default function StartupActiveFilters({
         )}
 
         {/* Status Filters */}
-        {filters.status.length > 0 && (
+        {isMounted && filters.status.length > 0 && (
           <FilterSummaryChip
             label="Status"
             values={filters.status.map(status => status || "null")}
@@ -184,18 +191,18 @@ export default function StartupActiveFilters({
         )}
 
         {/* Tag Filters */}
-        {filters.tags.length > 0 && (
+        {isMounted && filters.tags.length > 0 && (
           <FilterSummaryChip
             label="Tags"
             values={filters.tags}
-            displayValues={filters.tags.map(tag => `#${tag}`)}
+            displayValues={filters.tags.map(tag => `#${capitalizeFirstLetter(tag)}`)}
             onRemoveAll={onRemoveAllTagFilters}
             onRemoveValue={onRemoveTagFilter}
           />
         )}
 
         {/* Rating Filter */}
-        {(filters.rating.min !== 0 || filters.rating.max !== 5) && (
+        {isMounted && (filters.rating.min !== 0 || filters.rating.max !== 5) && (
           <FilterSummaryChip
             label="Rating"
             values={[`${filters.rating.min}–${filters.rating.max}`]}
@@ -206,7 +213,7 @@ export default function StartupActiveFilters({
         )}
 
         {/* Sort Configs */}
-        {sort.map((sortConfig, index) => (
+        {isMounted && sort.map((sortConfig, index) => (
           <Badge 
             key={`${sortConfig.key}-${index}`} 
             variant="outline" 

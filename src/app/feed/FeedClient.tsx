@@ -11,7 +11,7 @@ import { Search, Filter, TrendingUp, Users, Heart, MessageCircle, Bookmark } fro
 import { WorkInProgress } from '@/components/WorkInProgress'
 import { StartupWithRatings } from '@/types/startup'
 import { ActivityItem } from '@/types/activity'
-import { formatRating } from '@/lib/utils'
+import { formatRating, capitalizeFirstLetter } from '@/lib/utils'
 
 interface FeedClientProps {
   activities: ActivityItem[]
@@ -219,7 +219,7 @@ export const FeedClient = memo(function FeedClient({
                           <div className="flex flex-wrap gap-1">
                             {activity.startup.tags.map((tag: string) => (
                               <Badge key={tag} variant="outline" className="text-xs">
-                                {tag}
+                                {capitalizeFirstLetter(tag)}
                               </Badge>
                             ))}
                           </div>
