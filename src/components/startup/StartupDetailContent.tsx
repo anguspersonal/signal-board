@@ -1,18 +1,20 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useTransition } from 'react'
 import { StartupWithRatings } from '@/types/startup'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Star, MessageCircle, Share2, ExternalLink, Edit, Bookmark, Trash2 } from 'lucide-react'
-import Image from 'next/image'
+import { ImageWithSkeleton } from '@/components/loading/ImageWithSkeleton'
 import { toggleStartupEngagementClient } from '@/lib/startups-client'
 import { StartupRatingForm } from '@/components/StartupRatingForm'
 import ReactMarkdown from 'react-markdown'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { getComments, deleteComment, createComment, StartupComment } from '@/lib/comments'
 import { formatRating, capitalizeFirstLetter } from '@/lib/utils'
+import { LoadingBoundary } from '@/components/loading/LoadingBoundary'
+import { CommentsSkeleton } from '@/components/comments/skeletons'
 
 interface StartupDetailContentProps {
   startup: StartupWithRatings
@@ -25,7 +27,7 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
   const [user, setUser] = useState<{ id: string } | null>(null)
   const [showRatingForm, setShowRatingForm] = useState(false)
   const [comments, setComments] = useState<StartupComment[]>([])
-  const [commentsLoading, setCommentsLoading] = useState(false)
+  const [isPending, startTransition] = useTransition()
   const [newComment, setNewComment] = useState('')
   const [isSubmittingComment, setIsSubmittingComment] = useState(false)
 
@@ -50,22 +52,17 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
   // Fetch comments when component mounts or startup changes
   useEffect(() => {
     if (canViewSensitiveData) {
-      const fetchComments = async () => {
-        setCommentsLoading(true)
+      startTransition(async () => {
         try {
           const fetchedComments = await getComments(startup.id)
           setComments(fetchedComments)
         } catch (error) {
           console.error('Error fetching comments:', error)
-          // Set empty array on error to prevent UI issues
           setComments([])
-        } finally {
-          setCommentsLoading(false)
         }
-      }
-      fetchComments()
+      })
     }
-  }, [startup.id, canViewSensitiveData])
+  }, [startup.id, canViewSensitiveData, startTransition])
 
   const handleDeleteComment = async (commentId: string) => {
     if (!user) return
@@ -181,7 +178,7 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
         <div className="flex items-center space-x-4">
           {startup.logo_url && (
             <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100">
-              <Image
+              <ImageWithSkeleton
                 src={startup.logo_url}
                 alt={`${startup.name} logo`}
                 width={64}
@@ -450,61 +447,50 @@ export function StartupDetailContent({ startup, canViewSensitiveData }: StartupD
               </div>
             )}
 
-            {commentsLoading ? (
-              <div className="space-y-4">
-                {[...Array(3)].map((_, i) => (
-                  <div key={i} className="animate-pulse">
-                    <div className="flex items-center space-x-3 mb-2">
-                      <div className="w-8 h-8 bg-gray-200 rounded-full"></div>
-                      <div className="h-4 bg-gray-200 rounded w-24"></div>
-                    </div>
-                    <div className="h-4 bg-gray-200 rounded w-full mb-2"></div>
-                    <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-                  </div>
-                ))}
-              </div>
-            ) : comments.length > 0 ? (
-              <div className="space-y-4">
-                {comments.map((comment) => (
-                  <div key={comment.id} className="border rounded-lg p-4 bg-slate-50">
-                    <div className="flex items-start justify-between mb-2">
-                      <div className="flex items-center space-x-2">
-                        <div className="w-8 h-8 bg-slate-200 rounded-full flex items-center justify-center text-sm font-medium text-slate-600">
-                          {comment.users?.name?.charAt(0)?.toUpperCase() || 'U'}
+            <LoadingBoundary isLoading={isPending} fallback={<CommentsSkeleton />}>
+              {comments.length > 0 ? (
+                <div className="space-y-4">
+                  {comments.map((comment) => (
+                    <div key={comment.id} className="border rounded-lg p-4 bg-slate-50">
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex items-center space-x-2">
+                          <div className="w-8 h-8 bg-slate-200 rounded-full flex items-center justify-center text-sm font-medium text-slate-600">
+                            {comment.users?.name?.charAt(0)?.toUpperCase() || 'U'}
+                          </div>
+                          <div>
+                            <p className="text-sm font-medium text-slate-900">
+                              {comment.users?.name || 'Anonymous'}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {new Date(comment.created_at).toLocaleDateString('en-US', {
+                                year: 'numeric',
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-sm font-medium text-slate-900">
-                            {comment.users?.name || 'Anonymous'}
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            {new Date(comment.created_at).toLocaleDateString('en-US', {
-                              year: 'numeric',
-                              month: 'short',
-                              day: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit'
-                            })}
-                          </p>
-                        </div>
+                        {user && comment.user_id === user.id && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeleteComment(comment.id)}
+                            className="text-slate-400 hover:text-red-500 hover:bg-red-50"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
                       </div>
-                      {user && comment.user_id === user.id && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDeleteComment(comment.id)}
-                          className="text-slate-400 hover:text-red-500 hover:bg-red-50"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      )}
+                      <p className="text-slate-700 text-sm whitespace-pre-wrap">{comment.content}</p>
                     </div>
-                    <p className="text-slate-700 text-sm whitespace-pre-wrap">{comment.content}</p>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-slate-500 text-center py-8">No comments yet</p>
-            )}
+                  ))}
+                </div>
+              ) : (
+                <p className="text-slate-500 text-center py-8">No comments yet</p>
+              )}
+            </LoadingBoundary>
           </CardContent>
         </Card>
       ) : (

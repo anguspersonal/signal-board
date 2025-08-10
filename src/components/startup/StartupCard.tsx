@@ -3,7 +3,7 @@
 import { useState, useEffect, memo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { createBrowserClient } from '@supabase/ssr'
-import Image from 'next/image'
+import { ImageWithSkeleton } from '@/components/loading/ImageWithSkeleton'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -206,7 +206,7 @@ export const StartupCard = memo(function StartupCard({ startup, showOwner = fals
           {/* Logo/Icon - Fixed width but responsive */}
           <div className="flex-shrink-0">
             {startup.logo_url ? (
-              <Image 
+              <ImageWithSkeleton 
                 src={startup.logo_url} 
                 alt={startup.name || 'Startup'}
                 width={48}
