@@ -4,8 +4,12 @@ export interface StartupComment {
   id: string
   startup_id: string
   user_id: string
+  parent_comment_id?: string | null
   content: string
+  score: number
+  is_deleted: boolean
   created_at: string
+  updated_at: string
   users: {
     name: string
     profile_pic_url: string | null
@@ -16,15 +20,30 @@ export interface CreateCommentData {
   startup_id: string
   user_id: string
   content: string
+  parent_comment_id?: string | null
 }
+
+export interface CommentVoteData {
+  comment_id: string
+  user_id: string
+  value: -1 | 1
+}
+
+export type SortKey = 'score_desc' | 'newest' | 'oldest'
+
+export type CommentTreeNode = StartupComment & { children: CommentTreeNode[] }
 
 // Type for basic comment data from database (without user info)
 interface BasicCommentData {
   id: string
   startup_id: string
   user_id: string
+  parent_comment_id?: string | null
   content: string
+  score: number
+  is_deleted: boolean
   created_at: string
+  updated_at: string
 }
 
 /**
@@ -39,8 +58,9 @@ export async function getComments(startupId: string): Promise<StartupComment[]> 
     // First, try to get comments without the join to see if the table exists
     const { data: basicData, error: basicError } = await supabase
       .from('startup_comments')
-      .select('id, startup_id, user_id, content, created_at')
+      .select('id, startup_id, user_id, parent_comment_id, content, score, is_deleted, created_at, updated_at')
       .eq('startup_id', startupId)
+      .eq('is_deleted', false)
       .order('created_at', { ascending: false })
 
     if (basicError) {
@@ -67,8 +87,12 @@ export async function getComments(startupId: string): Promise<StartupComment[]> 
         id: comment.id,
         startup_id: comment.startup_id,
         user_id: comment.user_id,
+        parent_comment_id: comment.parent_comment_id,
         content: comment.content,
+        score: comment.score,
+        is_deleted: comment.is_deleted,
         created_at: comment.created_at,
+        updated_at: comment.updated_at,
         users: null
       }))
     }
@@ -103,8 +127,12 @@ export async function getComments(startupId: string): Promise<StartupComment[]> 
         id: comment.id,
         startup_id: comment.startup_id,
         user_id: comment.user_id,
+        parent_comment_id: comment.parent_comment_id,
         content: comment.content,
+        score: comment.score,
+        is_deleted: comment.is_deleted,
         created_at: comment.created_at,
+        updated_at: comment.updated_at,
         users: null
       }))
     }
@@ -122,8 +150,12 @@ export async function getComments(startupId: string): Promise<StartupComment[]> 
       id: comment.id,
       startup_id: comment.startup_id,
       user_id: comment.user_id,
+      parent_comment_id: comment.parent_comment_id,
       content: comment.content,
+      score: comment.score,
+      is_deleted: comment.is_deleted,
       created_at: comment.created_at,
+      updated_at: comment.updated_at,
       users: userMap.get(comment.user_id) || null
     }))
 
@@ -138,6 +170,55 @@ export async function getComments(startupId: string): Promise<StartupComment[]> 
     // Return empty array instead of throwing to prevent UI crashes
     return []
   }
+}
+
+/**
+ * Fetch comments for a specific startup as a hierarchical tree
+ * @param startupId - The ID of the startup to fetch comments for
+ * @param sort - Sort key for comment ordering
+ * @returns Promise<CommentTreeNode[]> - Array of comment trees with user information
+ */
+export async function getCommentsTree(startupId: string, sort: SortKey = 'score_desc'): Promise<CommentTreeNode[]> {
+  const supabase = createBrowserSupabaseClient()
+
+  const order =
+    sort === 'newest' ? { column: 'created_at', ascending: false } :
+    sort === 'oldest' ? { column: 'created_at', ascending: true } :
+    { column: 'score', ascending: false }
+
+  const { data, error } = await supabase
+    .from('startup_comments')
+    .select('id,startup_id,user_id,parent_comment_id,content,score,is_deleted,created_at,updated_at')
+    .eq('startup_id', startupId)
+    .eq('is_deleted', false)
+    .order(order.column as 'created_at' | 'score', { ascending: order.ascending })
+    .order('created_at', { ascending: true }) // stable sibling order
+
+  if (error) throw error
+  return buildTree((data ?? []) as StartupComment[])
+}
+
+/**
+ * Build a hierarchical tree from a flat list of comments
+ * @param list - Flat array of comments
+ * @returns CommentTreeNode[] - Hierarchical tree structure
+ */
+function buildTree(list: StartupComment[]): CommentTreeNode[] {
+  const byId = new Map<string, CommentTreeNode>()
+  const roots: CommentTreeNode[] = []
+  
+  // Initialize all nodes with empty children arrays
+  for (const c of list) byId.set(c.id, { ...c, children: [] })
+  
+  // Build the tree structure
+  for (const node of byId.values()) {
+    const pid = node.parent_comment_id
+    const parent = pid ? byId.get(pid) : undefined
+    if (parent) parent.children.push(node)
+    else roots.push(node)
+  }
+  
+  return roots
 }
 
 /**
@@ -199,8 +280,12 @@ export async function createComment(commentData: CreateCommentData): Promise<Sta
           id: `mock-${Date.now()}`,
           startup_id: commentData.startup_id,
           user_id: commentData.user_id,
+          parent_comment_id: commentData.parent_comment_id || null,
           content: commentData.content,
+          score: 0,
+          is_deleted: false,
           created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
           users: null
         }
         return mockComment
@@ -271,8 +356,12 @@ export async function createComment(commentData: CreateCommentData): Promise<Sta
       id: data.id,
       startup_id: data.startup_id,
       user_id: data.user_id,
+      parent_comment_id: commentData.parent_comment_id || null,
       content: data.content,
+      score: 0, // New comments start with 0 score
+      is_deleted: false, // New comments are not deleted
       created_at: data.created_at,
+      updated_at: data.created_at, // Initially same as created_at
       users: userData
     }
 
@@ -286,6 +375,166 @@ export async function createComment(commentData: CreateCommentData): Promise<Sta
 }
 
 /**
+ * Vote on a comment (upvote or downvote)
+ * @param voteData - The vote data including comment_id, user_id, and value (-1 or 1)
+ * @returns Promise<boolean> - True if voting was successful
+ */
+export async function voteOnComment(voteData: CommentVoteData): Promise<boolean> {
+  try {
+    const supabase = createBrowserSupabaseClient()
+    
+    // Verify user is authenticated before voting
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    
+    if (authError) {
+      console.error('Authentication error:', authError)
+      throw new Error('Authentication failed')
+    }
+    
+    if (!user) {
+      console.error('No authenticated user found')
+      throw new Error('You must be logged in to vote on comments')
+    }
+    
+    // Verify the user_id in the vote data matches the authenticated user
+    if (voteData.user_id !== user.id) {
+      console.error('User ID mismatch - potential security issue')
+      throw new Error('User ID mismatch')
+    }
+    
+    console.log('Attempting to vote on comment with data:', voteData)
+    
+    // Use upsert to handle both insert and update cases
+    const { error } = await supabase
+      .from('comment_votes')
+      .upsert([voteData], { 
+        onConflict: 'user_id,comment_id',
+        ignoreDuplicates: false 
+      })
+
+    if (error) {
+      console.error('Error voting on comment:', error)
+      console.error('Error details:', {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint
+      })
+      
+      // If the table doesn't exist or there's a permission issue, return false
+      if (error.code === '42P01' || error.code === '42501') {
+        console.warn('comment_votes table may not exist or user lacks permissions')
+        return false
+      }
+      
+      throw error
+    }
+
+    console.log('Successfully voted on comment')
+    return true
+  } catch (error) {
+    console.error('Error in voteOnComment:', error)
+    return false
+  }
+}
+
+/**
+ * Remove a vote on a comment (unvote)
+ * @param commentId - The ID of the comment to unvote
+ * @param userId - The ID of the user removing the vote
+ * @returns Promise<boolean> - True if unvoting was successful
+ */
+export async function removeVote(commentId: string, userId: string): Promise<boolean> {
+  try {
+    const supabase = createBrowserSupabaseClient()
+    
+    // Verify user is authenticated before removing vote
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    
+    if (authError) {
+      console.error('Authentication error:', authError)
+      throw new Error('Authentication failed')
+    }
+    
+    if (!user) {
+      console.error('No authenticated user found')
+      throw new Error('You must be logged in to remove votes')
+    }
+    
+    // Verify the user_id matches the authenticated user
+    if (userId !== user.id) {
+      console.error('User ID mismatch - potential security issue')
+      throw new Error('User ID mismatch')
+    }
+    
+    console.log('Attempting to remove vote on comment:', commentId)
+    
+    const { error } = await supabase
+      .from('comment_votes')
+      .delete()
+      .eq('comment_id', commentId)
+      .eq('user_id', userId)
+
+    if (error) {
+      console.error('Error removing vote:', error)
+      console.error('Error details:', {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint
+      })
+      
+      // If the table doesn't exist or there's a permission issue, return false
+      if (error.code === '42P01' || error.code === '42501') {
+        console.warn('comment_votes table may not exist or user lacks permissions')
+        return false
+      }
+      
+      throw error
+    }
+
+    console.log('Successfully removed vote on comment')
+    return true
+  } catch (error) {
+    console.error('Error in removeVote:', error)
+    return false
+  }
+}
+
+/**
+ * Get a user's vote on a specific comment
+ * @param commentId - The ID of the comment
+ * @param userId - The ID of the user
+ * @returns Promise<number | null> - The vote value (-1, 1) or null if no vote
+ */
+export async function getUserVote(commentId: string, userId: string): Promise<number | null> {
+  try {
+    const supabase = createBrowserSupabaseClient()
+    
+    const { data, error } = await supabase
+      .from('comment_votes')
+      .select('value')
+      .eq('comment_id', commentId)
+      .eq('user_id', userId)
+      .single()
+
+    if (error) {
+      if (error.code === 'PGRST116') {
+        // No rows returned - user hasn't voted
+        return null
+      }
+      console.error('Error getting user vote:', error)
+      return null
+    }
+
+    return data?.value || null
+  } catch (error) {
+    console.error('Error in getUserVote:', error)
+    return null
+  }
+}
+
+/**
  * Delete a comment by ID
  * @param commentId - The ID of the comment to delete
  * @returns Promise<boolean> - True if deletion was successful
@@ -294,10 +543,25 @@ export async function deleteComment(commentId: string): Promise<boolean> {
   try {
     const supabase = createBrowserSupabaseClient()
     
+    // Verify user is authenticated before deleting comment
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    
+    if (authError) {
+      console.error('Authentication error:', authError)
+      throw new Error('Authentication failed')
+    }
+    
+    if (!user) {
+      console.error('No authenticated user found')
+      throw new Error('You must be logged in to delete comments')
+    }
+    
+    // Use soft delete by setting is_deleted to true
     const { error } = await supabase
       .from('startup_comments')
-      .delete()
+      .update({ is_deleted: true })
       .eq('id', commentId)
+      .eq('user_id', user.id) // Only allow users to delete their own comments
 
     if (error) {
       console.error('Error deleting comment:', error)
