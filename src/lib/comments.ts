@@ -1,4 +1,6 @@
 import { createBrowserSupabaseClient } from './supabase-client'
+import type { CommentNode } from './comment-utils'
+export type { CommentNode } from './comment-utils'
 
 export interface StartupComment {
   id: string
@@ -29,9 +31,13 @@ export interface CommentVoteData {
   value: -1 | 1
 }
 
-export type SortKey = 'score_desc' | 'newest' | 'oldest'
+export type CommentSort = 'top' | 'new' | 'old'
 
-export type CommentTreeNode = StartupComment & { children: CommentTreeNode[] }
+export interface GetCommentsOptions {
+  sort?: CommentSort
+  limit?: number
+  cursor?: string
+}
 
 // Type for basic comment data from database (without user info)
 interface BasicCommentData {
@@ -176,48 +182,88 @@ export async function getComments(startupId: string): Promise<StartupComment[]> 
  * Fetch comments for a specific startup as a hierarchical tree
  * @param startupId - The ID of the startup to fetch comments for
  * @param sort - Sort key for comment ordering
- * @returns Promise<CommentTreeNode[]> - Array of comment trees with user information
+ * @returns Promise<{ comments: CommentNode[]; nextCursor: string | null }> - Paginated comment tree
  */
-export async function getCommentsTree(startupId: string, sort: SortKey = 'score_desc'): Promise<CommentTreeNode[]> {
+export async function getCommentsTree(
+  startupId: string,
+  { sort = 'top', limit = 50, cursor }: GetCommentsOptions = {}
+): Promise<{ comments: CommentNode[]; nextCursor: string | null }> {
   const supabase = createBrowserSupabaseClient()
 
-  const order =
-    sort === 'newest' ? { column: 'created_at', ascending: false } :
-    sort === 'oldest' ? { column: 'created_at', ascending: true } :
-    { column: 'score', ascending: false }
+  const orderColumn = sort === 'new' || sort === 'old' ? 'created_at' : 'score'
+  const ascending = sort === 'old'
 
-  const { data, error } = await supabase
+  let query = supabase
     .from('startup_comments')
-    .select('id,startup_id,user_id,parent_comment_id,content,score,is_deleted,created_at,updated_at')
+    .select(
+      `id,parent_comment_id,content,created_at,updated_at,is_deleted,score,user:users(id,name,avatar_url:profile_pic_url)`
+    )
     .eq('startup_id', startupId)
-    .eq('is_deleted', false)
-    .order(order.column as 'created_at' | 'score', { ascending: order.ascending })
-    .order('created_at', { ascending: true }) // stable sibling order
+    .order(orderColumn as 'created_at' | 'score', { ascending })
+    .order('created_at', { ascending: true })
 
+  if (cursor) {
+    query = query.lt(orderColumn, cursor)
+  }
+
+  query = query.limit(limit)
+
+  const { data, error } = await query
   if (error) throw error
-  return buildTree((data ?? []) as StartupComment[])
-}
 
-/**
- * Build a hierarchical tree from a flat list of comments
- * @param list - Flat array of comments
- * @returns CommentTreeNode[] - Hierarchical tree structure
- */
-function buildTree(list: StartupComment[]): CommentTreeNode[] {
-  const byId = new Map<string, CommentTreeNode>()
-  const roots: CommentTreeNode[] = []
-  
-  // Initialize all nodes with empty children arrays
-  for (const c of list) byId.set(c.id, { ...c, children: [] })
-  
-  // Build the tree structure
-  for (const node of byId.values()) {
-    const pid = node.parent_comment_id
-    const parent = pid ? byId.get(pid) : undefined
+  const raw = data ?? []
+  const byId = new Map<string, CommentNode>()
+
+  // fetch user votes
+  const { data: { user } } = await supabase.auth.getUser()
+  const voteMap = new Map<string, number>()
+  if (user && raw.length) {
+    const { data: votes } = await supabase
+      .from('comment_votes')
+      .select('comment_id,value')
+      .eq('user_id', user.id)
+      .in('comment_id', raw.map(r => r.id))
+    votes?.forEach(v => voteMap.set(v.comment_id, v.value))
+  }
+
+  // prepare nodes
+  raw.forEach(r => {
+    byId.set(r.id, {
+      id: r.id,
+      parent_comment_id: r.parent_comment_id,
+      body: r.is_deleted ? null : r.content,
+      created_at: r.created_at,
+      updated_at: r.updated_at ?? null,
+      is_deleted: r.is_deleted,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      user: (r as any).user || null,
+      score: r.score ?? 0,
+      my_vote: (voteMap.get(r.id) as -1 | 0 | 1) ?? 0,
+      children: [],
+    })
+  })
+
+  const roots: CommentNode[] = []
+  byId.forEach(node => {
+    const parent = node.parent_comment_id ? byId.get(node.parent_comment_id) : undefined
     if (parent) parent.children.push(node)
     else roots.push(node)
-  }
-  
+  })
+
+  const nextCursorValue = raw.length === limit ? raw[raw.length - 1][orderColumn] : null
+
+  return { comments: roots, nextCursor: nextCursorValue }
+}
+
+export function buildCommentTree(list: CommentNode[]): CommentNode[] {
+  const byId = new Map<string, CommentNode>()
+  const roots: CommentNode[] = []
+  for (const c of list) byId.set(c.id, { ...c, children: [] })
+  byId.forEach(node => {
+    const parent = node.parent_comment_id ? byId.get(node.parent_comment_id) : undefined
+    if (parent) parent.children.push(node)
+    else roots.push(node)
+  })
   return roots
 }
 
@@ -578,4 +624,41 @@ export async function deleteComment(commentId: string): Promise<boolean> {
     console.error('Error in deleteComment:', error)
     return false
   }
-} 
+}
+
+export async function updateComment(commentId: string, body: string): Promise<boolean> {
+  try {
+    const supabase = createBrowserSupabaseClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('Authentication failed')
+    const { error } = await supabase
+      .from('startup_comments')
+      .update({ content: body, updated_at: new Date().toISOString() })
+      .eq('id', commentId)
+      .eq('user_id', user.id)
+    if (error) throw error
+    return true
+  } catch (error) {
+    console.error('Error in updateComment:', error)
+    return false
+  }
+}
+
+export async function softDeleteComment(commentId: string) {
+  return deleteComment(commentId)
+}
+
+export async function setVote(commentId: string, value: -1 | 0 | 1): Promise<boolean> {
+  try {
+    const supabase = createBrowserSupabaseClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('Authentication failed')
+    if (value === 0) {
+      return removeVote(commentId, user.id)
+    }
+    return voteOnComment({ comment_id: commentId, user_id: user.id, value })
+  } catch (error) {
+    console.error('Error in setVote:', error)
+    return false
+  }
+}
