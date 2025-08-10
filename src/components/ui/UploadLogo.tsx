@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
-import Image from 'next/image'
+import { ImageWithSkeleton } from '@/components/loading/ImageWithSkeleton'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Upload, X, CheckCircle, RefreshCw } from 'lucide-react'
@@ -172,7 +172,7 @@ export default function UploadLogo({ startupId, onUpload, currentLogoUrl }: Uplo
             {/* Current logo preview */}
             {uploadedUrl && (
                 <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
-                    <Image
+                    <ImageWithSkeleton
                         src={uploadedUrl}
                         alt="Startup logo"
                         width={48}

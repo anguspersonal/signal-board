@@ -5,9 +5,12 @@ import { StartupCard } from './StartupCard'
 import { StartupWithRatings } from '@/types/startup'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
+import { LoadingBoundary } from '../loading/LoadingBoundary'
+import { StartupGridSkeleton } from './skeletons'
 
 interface StartupGridProps {
   startups: StartupWithRatings[]
+  isLoading?: boolean
   showOwner?: boolean
   onSelectStartup?: (id: string) => void
   className?: string
@@ -25,7 +28,8 @@ export const StartupGrid = memo(function StartupGrid({
   selectedStartupId,
   emptyStateContext = 'default',
   columnCount = 1,
-  isMobile = false
+  isMobile = false,
+  isLoading = false
 }: StartupGridProps) {
   // Debug logging
   // console.log('StartupGrid - onSelectStartup function exists:', !!onSelectStartup)
@@ -65,27 +69,32 @@ export const StartupGrid = memo(function StartupGrid({
   }
 
   return (
-    <div
-      style={{ gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))` }}
-      className={cn(
-        "grid gap-4 transition-all duration-300",
-        isMobile ? "px-0" : "px-4 md:px-6",
-        className
-      )}
+    <LoadingBoundary
+      isLoading={isLoading}
+      fallback={<StartupGridSkeleton />}
     >
-      {startups.map((startup) => {
-        return (
-          <StartupCard
-            key={startup.id}
-            startup={startup}
-            showOwner={showOwner}
-            onClick={!isMobile ? (id) => {
-              onSelectStartup?.(id)
-            } : undefined}
-            selected={startup.id === selectedStartupId}
-          />
-        )
-      })}
-    </div>
+      <div
+        style={{ gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))` }}
+        className={cn(
+          "grid gap-4 transition-all duration-300",
+          isMobile ? "px-0" : "px-4 md:px-6",
+          className
+        )}
+      >
+        {startups.map((startup) => {
+          return (
+            <StartupCard
+              key={startup.id}
+              startup={startup}
+              showOwner={showOwner}
+              onClick={!isMobile ? (id) => {
+                onSelectStartup?.(id)
+              } : undefined}
+              selected={startup.id === selectedStartupId}
+            />
+          )
+        })}
+      </div>
+    </LoadingBoundary>
   )
-}) 
+})
