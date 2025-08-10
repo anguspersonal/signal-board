@@ -6,7 +6,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    
     "lint": "eslint src --ext .ts,.tsx",
+    "type-check": "tsc --noEmit",
+    
+    "test": "npm run lint && npm run type-check && jest --passWithNoTests",
+    "test:watch": "jest --watch",
+    "test:e2e": "playwright test",
+    "test:all": "npm run test && npm run test:e2e",
+    
     "cleanup:html-entities": "node scripts/cleanup-html-entities.js",
     "cleanup:html-entities:dry-run": "node scripts/cleanup-html-entities.js --dry-run",
     "analyze": "ANALYZE=true npm run build"
@@ -60,16 +68,27 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.54.2",
     "@tailwindcss/typography": "^0.5.10",
+    "@testing-library/jest-dom": "^6.6.4",
+    "@testing-library/react": "^16.3.0",
+    "@types/jest": "^30.0.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "autoprefixer": "^10.4.21",
+    "axe-core": "^4.10.3",
     "eslint": "^9",
     "eslint-config-next": "15.4.2",
     "glob": "^10.3.10",
+    "identity-obj-proxy": "^3.0.0",
+    "jest": "^30.0.5",
+    "jest-environment-jsdom": "^30.0.5",
     "postcss": "^8.5.6",
+    "supabase": "^2.33.9",
     "tailwindcss": "^3.4.3",
+    "ts-jest": "^29.4.1",
+    "ts-node": "^10.9.2",
     "typescript": "^5"
   }
 }
