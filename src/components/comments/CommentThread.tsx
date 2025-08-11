@@ -10,6 +10,7 @@ import {
   softDeleteComment,
   setVote,
 } from '@/lib/comments'
+import { createBrowserSupabaseClient } from '@/lib/supabase-client'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
@@ -76,6 +77,14 @@ function CommentItem({ node, depth, refresh, startupId }: CommentItemProps) {
   const [text, setText] = useState('')
   const [editText, setEditText] = useState(node.body || '')
   const [pending, setPending] = useState(false)
+  const [userId, setUserId] = useState<string | null>(null)
+
+  useEffect(() => {
+    const supabase = createBrowserSupabaseClient()
+    supabase.auth.getUser()
+      .then(({ data }) => setUserId(data.user?.id ?? null))
+      .catch(() => setUserId(null))
+  }, [])
 
   const onVote = async (val: -1 | 1) => {
     setPending(true)
@@ -89,12 +98,13 @@ function CommentItem({ node, depth, refresh, startupId }: CommentItemProps) {
 
   const onReply = async () => {
     if (!text.trim()) return
+    if (!userId) return
     setPending(true)
     await createComment({
       startup_id: startupId,
       parent_comment_id: node.id,
       content: text.trim(),
-      user_id: 'local',
+      user_id: userId,
     })
     setPending(false)
     setReplying(false)
@@ -150,7 +160,7 @@ function CommentItem({ node, depth, refresh, startupId }: CommentItemProps) {
             <Button size="sm" variant="ghost" aria-pressed={node.my_vote === -1} onClick={() => onVote(-1)} disabled={pending}>
               ▼
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setReplying(!replying)}>
+            <Button size="sm" variant="ghost" onClick={() => setReplying(!replying)} disabled={!userId}>
               Reply
             </Button>
             {!node.is_deleted && (
