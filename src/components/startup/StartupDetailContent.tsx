@@ -13,6 +13,7 @@ import ReactMarkdown from 'react-markdown'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { formatRating, capitalizeFirstLetter } from '@/lib/utils'
 
+// Load the rating form dynamically to improve initial bundle load performance.
 const StartupRatingForm = dynamic(
   () => import('@/components/StartupRatingForm').then((mod) => mod.StartupRatingForm),
   {
@@ -21,6 +22,7 @@ const StartupRatingForm = dynamic(
   }
 )
 
+// Load the comment thread dynamically to improve initial bundle load performance.
 const CommentThread = dynamic(
   () => import('@/components/comments/CommentThread').then((mod) => mod.CommentThread),
   {
