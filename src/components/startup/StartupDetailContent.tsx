@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import dynamic from 'next/dynamic'
 import { StartupWithRatings } from '@/types/startup'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -8,11 +9,25 @@ import { Button } from '@/components/ui/button'
 import { Star, MessageCircle, Share2, ExternalLink, Edit, Bookmark } from 'lucide-react'
 import { ImageWithSkeleton } from '@/components/loading/ImageWithSkeleton'
 import { toggleStartupEngagementClient } from '@/lib/startups-client'
-import { StartupRatingForm } from '@/components/StartupRatingForm'
 import ReactMarkdown from 'react-markdown'
 import { StatusBadge } from '@/components/ui/StatusBadge'
-import { CommentThread } from '@/components/comments/CommentThread'
 import { formatRating, capitalizeFirstLetter } from '@/lib/utils'
+
+const StartupRatingForm = dynamic(
+  () => import('@/components/StartupRatingForm').then((mod) => mod.StartupRatingForm),
+  {
+    ssr: false,
+    loading: () => <p>Loading...</p>,
+  }
+)
+
+const CommentThread = dynamic(
+  () => import('@/components/comments/CommentThread').then((mod) => mod.CommentThread),
+  {
+    ssr: false,
+    loading: () => <p>Loading comments...</p>,
+  }
+)
 
 interface StartupDetailContentProps {
   startup: StartupWithRatings
