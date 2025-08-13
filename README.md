@@ -85,6 +85,17 @@ For collaboration inquiries, contact: `hello@angushally.com`
 
 > When you're ready to build locally:
 
+### Node.js 22
+
+Use Node.js 22.x for all local development and builds:
+
+```bash
+nvm install 22
+nvm use 22
+npm ci
+npm run lint && npm run build && npm test
+```
+
 ```bash
 git clone <private-repo-url>
 cd startin
