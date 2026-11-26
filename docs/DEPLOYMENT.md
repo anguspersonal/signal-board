@@ -1,6 +1,6 @@
 # Deployment Guide: Vercel + Supabase
 
-This guide will walk you through deploying your StartupScout app to Vercel while maintaining the Supabase connection.
+This guide will walk you through deploying Signal Board (StartIn) to Vercel while maintaining the Supabase connection.
 
 ## Prerequisites
 

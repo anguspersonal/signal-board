@@ -1,131 +1,94 @@
-# startin
-# 🔒 StartIn (Proprietary)
+# Signal Board (StartIn)
 
-⚠️ **Legal Notice**: This is a proprietary project. All code is © Angus Hally and may not be reused, modified, or distributed without explicit written consent. See LICENSE for details.
+A multi-tenant startup evaluation and threaded discussion platform built with **Next.js (App Router)**, **TypeScript**, **Supabase (PostgreSQL + Auth + RLS)**, **Tailwind CSS**, **Jest**, and **Playwright**.
 
-**StartIn** is a private, multi-tenant application designed to help trusted startup collaborators, advisors, and scouts evaluate, share, and engage with early-stage startups.
-
-> Built for personal use by [Angus Hally](https://www.angushally.com), this app powers dealflow visibility, startup evaluation, and networked discovery — all in one trusted space.
+> Built by [Angus Hally](https://www.angushally.com) to power structured startup evaluation, dealflow visibility, and networked discovery across trusted advisors, scouts, and collaborators.
 
 ---
 
-## 🚀 Purpose
+## Core Capabilities
 
-The application serves two core goals:
-
-1. **Personal Dashboard**  
-   Curate and manage startups you're collaborating with, rating them using a structured evaluation framework.
-
-2. **Networked Sharing**  
-   Invite trusted friends and collaborators to explore your startup portfolio, comment, signal interest, and save startups to their own shortlist.
-
----
-
-## 🔐 Current MVP Scope
-
-### ✳️ Features
-
-- **Public Startups Feed** (`/startups`) - Browse all public startups with ratings and creator info
-- Secure login (multi-user ready, with private dashboards)
-- Add, edit, and delete your own startup listings
-- Rate each startup across 6 dimensions (1-5 scale):
+- **Multi-Tenant Workspace & Public Feed** (`/startups`, `/dashboard`, `/feed`, `/network`) — Browse public startups with creator attribution, manage private dashboards, and track networked activity.
+- **Six-Dimensional Evaluation Framework** — Structured 1–5 scoring across:
   - Market & Demand
   - Solution & Execution
   - Team & Founders
   - Business-Model Viability
   - Validation & Traction
   - Environment & Runway
-- Public comment threads per startup
-- Express interest in a startup (logged to dashboard)
-- Public activity feed of startups shared by other users
-- Profile-based attribution of comments and ratings
-
-
-
-### 📚 Tech Stack
-
-- **Frontend**: Next.js + Tailwind
-- **Backend**: Supabase (PostgreSQL, Auth, RLS)
-- **Hosting**: Vercel
-- **Auth**: Email or magic link
+- **Threaded Discussions** — Reddit-style nested comment threads per startup with depth limits, optimistic updates, and profile attribution (see [`docs/COMMENTS.md`](docs/COMMENTS.md)).
+- **Signal Interest & Profiles** — Express interest in startups logged to your dashboard and manage collaborator profiles (see [`docs/PROFILE_FEATURES.md`](docs/PROFILE_FEATURES.md)).
+- **Row-Level Security (RLS)** — Database-enforced multi-tenant authorization via Supabase PostgreSQL migrations (`supabase/migrations/`).
 
 ---
 
-## 🔮 Future Enhancements
+## Architecture & Tech Stack
 
-- “Inner Circle” visibility for private ratings/comments
-- Notifications for new activity on your startups
-- Public/private toggle per startup or comment
-- Founder-managed startup profiles
-- Shortlisting, bookmarking, and collection curation
-- Invite workflows & startup access permissions
-- Custom engagement dashboards for each user
+| Layer | Technology |
+| --- | --- |
+| **Framework** | Next.js 15 (App Router, React 19, TypeScript 5) |
+| **UI & Styling** | Tailwind CSS, Radix UI primitives, Recharts, Lucide icons |
+| **Backend & Data** | Supabase (PostgreSQL, Auth, Row-Level Security, Storage) |
+| **Testing** | Jest + React Testing Library (unit), Playwright + axe-core (E2E & accessibility) |
+| **Deployment** | Vercel + Supabase (see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)) |
 
----
+### Repository Layout
 
-## 🧠 Evaluation Framework
-
-All startups are assessed using the Hally Six-Dimensional Framework across Market & Demand, Solution & Execution, Team & Founders, Business Model Viability, Validation & Traction, and Environment & Runway.
-
-> 📋 **Detailed framework documentation**: See `docs/SCHEMA.md` for complete rating system details.
-
----
-
-## 👤 License & Ownership
-
-This codebase is **proprietary** and not for public distribution.
-
-All rights reserved © 2025 Angus Hally.
-
-For collaboration inquiries, contact: `hello@angushally.com`
+```text
+src/
+  app/          # Next.js App Router pages (startups, dashboard, feed, network, profile, settings, auth)
+  components/   # Modular UI primitives, startup cards, charts, and threaded comment components
+  lib/          # Supabase clients (SSR + browser), domain helpers, and comment tree utilities
+supabase/
+  migrations/   # PostgreSQL DDL, indexes, foreign-key hygiene, and threaded comments schema
+tests/          # Playwright E2E and accessibility smoke tests
+docs/           # Deployment, development, comment threading, and component guides
+```
 
 ---
 
-## 🛠 Dev Setup
+## Local Development
 
-> When you're ready to build locally:
+### Prerequisites
 
-### Node.js 22
+- **Node.js 22.x** (`.nvmrc` included)
+- A Supabase project with the schema migrations from `supabase/migrations/` applied
 
-Use Node.js 22.x for all local development and builds:
+### Setup
 
 ```bash
-nvm install 22
 nvm use 22
+git clone https://github.com/anguspersonal/signal-board.git
+cd signal-board
 npm ci
-npm run lint && npm run build && npm test
 ```
 
-```bash
-git clone <private-repo-url>
-cd startin
-npm install
-npm run dev
-```
-
-Make sure your `.env.local` includes the correct Supabase credentials:
+Create `.env.local` in the project root:
 
 ```bash
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url_here
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key_here
-```
 
-### 🔧 Logging Configuration
-
-The application uses a controlled logging system to reduce console noise. You can configure logging levels via environment variables:
-
-```bash
-# Set to 'true' to enable debug logging (defaults to true in development)
+# Optional logging toggles (errors are always logged)
 NEXT_PUBLIC_DEBUG=false
-
-# Set to 'true' to enable verbose logging (includes info level logs)
 NEXT_PUBLIC_VERBOSE=false
 ```
 
-**Note**: Error logs are always shown regardless of these settings.
+### Common Commands
+
+```bash
+npm run dev          # Start local Next.js dev server
+npm run lint         # Run ESLint across src/
+npm run type-check   # Run TypeScript compiler check (tsc --noEmit)
+npm test             # Run lint, type-check, and Jest unit tests
+npm run test:e2e     # Run Playwright E2E & accessibility tests
+npm run build        # Production build
+```
 
 ---
 
-🙌 **Credits**  
-Originally prototyped using bolt.new. MVP powered by Supabase & Vercel.
+## License & Ownership
 
+This repository is proprietary and maintained publicly for evaluation, transparency, and portfolio purposes only. See [`LICENSE`](LICENSE) for full terms.
+
+All rights reserved © 2025 Angus Hally. For inquiries, contact `hello@angushally.com`.
