@@ -1,0 +1,80 @@
+<section id="rating-section" class="sb-card rounded-xl p-6 space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="text-lg font-semibold">Six-Dimensional Evaluation</h2>
+      <p class="text-xs text-zinc-500">1 to 5 score across the Hally framework</p>
+    </div>
+    {% if startup.avg_rating is not none %}
+    <div class="text-right">
+      <div class="text-2xl font-bold">{{ "%.1f"|format(startup.avg_rating) }}</div>
+      <div class="text-xs text-zinc-500">overall avg</div>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if just_saved %}
+  <div class="rounded-md bg-green-50 dark:bg-green-950 px-3 py-2 text-xs text-green-700 dark:text-green-300">
+    Rating saved.
+  </div>
+  {% endif %}
+
+  <div class="grid gap-3 sm:grid-cols-2">
+    {% for key, label in RATING_DIMENSIONS.items() %}
+    {% set summary = startup.dimension_ratings.get(key) %}
+    {% set pct = ((summary.avg / 5.0) * 100) if summary else 0 %}
+    <div class="rounded-lg border border-zinc-200 dark:border-zinc-800 p-3 space-y-1.5">
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-medium">{{ label }}</span>
+        <span class="text-zinc-500">
+          {% if summary %}{{ "%.1f"|format(summary.avg) }} ({{ summary.count }}){% else %}No ratings{% endif %}
+        </span>
+      </div>
+      <div class="h-1.5 w-full rounded-full bg-zinc-100 dark:bg-zinc-900 overflow-hidden">
+        <div class="h-full rounded-full bg-zinc-900 dark:bg-zinc-100" style="width: {{ pct }}%"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <form
+    hx-post="/partials/startups/{{ startup.id }}/ratings"
+    hx-target="#rating-section"
+    hx-swap="outerHTML"
+    class="border-t border-zinc-200 dark:border-zinc-800 pt-4 space-y-3">
+    <h3 class="text-sm font-semibold">Add or update your rating</h3>
+    <div class="grid gap-3 sm:grid-cols-3">
+      <div>
+        <label class="block text-xs text-zinc-500 mb-1" for="rating-dim">Dimension</label>
+        <select id="rating-dim" name="dimension" class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-2.5 py-1.5 text-sm">
+          {% for key, label in RATING_DIMENSIONS.items() %}
+          <option value="{{ key }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-zinc-500 mb-1" for="rating-score">Score (1-5)</label>
+        <select id="rating-score" name="score" class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-2.5 py-1.5 text-sm">
+          {% for n in [5, 4, 3, 2, 1] %}
+          <option value="{{ n }}">{{ n }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-zinc-500 mb-1" for="rating-vis">Visibility</label>
+        <select id="rating-vis" name="visibility" class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-2.5 py-1.5 text-sm">
+          {% for val, label in RATING_VISIBILITY_OPTIONS %}
+          <option value="{{ val }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div>
+      <label class="block text-xs text-zinc-500 mb-1" for="rating-comment">Notes (optional)</label>
+      <textarea id="rating-comment" name="comment" rows="2" placeholder="Rationale behind your score..."
+                class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-1.5 text-sm"></textarea>
+    </div>
+    <button type="submit" class="rounded-md bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 px-4 py-1.5 text-xs font-medium">
+      Submit rating
+    </button>
+  </form>
+</section>

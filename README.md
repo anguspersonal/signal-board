@@ -1,48 +1,38 @@
 # Signal Board (StartIn)
 
-A multi-tenant startup evaluation and threaded discussion platform built with **Next.js (App Router)**, **TypeScript**, **Supabase (PostgreSQL + Auth + RLS)**, **Tailwind CSS**, **Jest**, and **Playwright**.
-
-> Built by [Angus Hally](https://www.angushally.com) to power structured startup evaluation, dealflow visibility, and networked discovery across trusted advisors, scouts, and collaborators.
+A multi-tenant startup evaluation and threaded discussion platform built with **FastAPI**, **Jinja2**, **HTMX**, **Tailwind CSS**, and **Supabase (PostgreSQL + Auth + RLS + Storage)**, deployed as a Python ASGI app on **Vercel**.
 
 ---
 
 ## Core Capabilities
 
-- **Multi-Tenant Workspace & Public Feed** (`/startups`, `/dashboard`, `/feed`, `/network`) — Browse public startups with creator attribution, manage private dashboards, and track networked activity.
-- **Six-Dimensional Evaluation Framework** — Structured 1–5 scoring across:
-  - Market & Demand
-  - Solution & Execution
-  - Team & Founders
-  - Business-Model Viability
-  - Validation & Traction
-  - Environment & Runway
-- **Threaded Discussions** — Reddit-style nested comment threads per startup with depth limits, optimistic updates, and profile attribution (see [`docs/COMMENTS.md`](docs/COMMENTS.md)).
-- **Signal Interest & Profiles** — Express interest in startups logged to your dashboard and manage collaborator profiles (see [`docs/PROFILE_FEATURES.md`](docs/PROFILE_FEATURES.md)).
-- **Row-Level Security (RLS)** — Database-enforced multi-tenant authorization via Supabase PostgreSQL migrations (`supabase/migrations/`).
+- **Multi-Tenant Workspace & Public Feed** (`/startups`, `/dashboard`, `/feed`, `/network`): Browse public startups with creator attribution, manage private dashboards, and track networked activity.
+- **Six-Dimensional Evaluation Framework**: Structured 1 to 5 scoring across Market & Demand, Solution & Execution, Team & Founders, Business-Model Viability, Validation & Traction, and Environment & Runway.
+- **Threaded Discussions**: Reddit-style nested comment threads per startup with depth limits, `top`/`new`/`old` sorting, voting (`apply_comment_vote`), and soft deletion.
+- **Signal Interest & Profiles**: Save or express interest in startups logged to your dashboard and manage collaborator profiles and avatars.
+- **Row-Level Security (RLS)**: Every PostgREST call forwards the signed-in user's Supabase JWT so existing Postgres RLS policies (`supabase/migrations/`) remain the source of truth.
 
 ---
 
-## Architecture & Tech Stack
-
-| Layer | Technology |
-| --- | --- |
-| **Framework** | Next.js 15 (App Router, React 19, TypeScript 5) |
-| **UI & Styling** | Tailwind CSS, Radix UI primitives, Recharts, Lucide icons |
-| **Backend & Data** | Supabase (PostgreSQL, Auth, Row-Level Security, Storage) |
-| **Testing** | Jest + React Testing Library (unit), Playwright + axe-core (E2E & accessibility) |
-| **Deployment** | Vercel + Supabase (see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)) |
-
-### Repository Layout
+## Repository Layout
 
 ```text
-src/
-  app/          # Next.js App Router pages (startups, dashboard, feed, network, profile, settings, auth)
-  components/   # Modular UI primitives, startup cards, charts, and threaded comment components
-  lib/          # Supabase clients (SSR + browser), domain helpers, and comment tree utilities
+api/
+  index.py               # Vercel Python ASGI entrypoint
+signal_board/
+  config.py              # Settings (reads SUPABASE_* or NEXT_PUBLIC_SUPABASE_*)
+  constants.py           # Six-dimensional framework and startup statuses
+  main.py                # FastAPI app factory, static mount, /healthz
+  middleware.py          # Supabase cookie session refresh and route guards
+  models.py              # Pydantic domain models
+  supabase_client.py     # Async httpx client for GoTrue, PostgREST, and Storage
+  services/              # Startups, ratings, comments, engagements, profile, network, feed
+  routers/               # Auth, startups (+ HTMX partials), dashboard, feed, network, profile, settings
+  templates/             # Jinja2 pages and HTMX partials
+  static/                # Design system CSS tokens (light/dark)
 supabase/
-  migrations/   # PostgreSQL DDL, indexes, foreign-key hygiene, and threaded comments schema
-tests/          # Playwright E2E and accessibility smoke tests
-docs/           # Deployment, development, comment threading, and component guides
+  migrations/            # Existing PostgreSQL schema, indexes, and RLS policies
+tests_py/                # pytest unit and integration suite with mock Supabase transport
 ```
 
 ---
@@ -51,44 +41,29 @@ docs/           # Deployment, development, comment threading, and component guid
 
 ### Prerequisites
 
-- **Node.js 22.x** (`.nvmrc` included)
+- Python 3.11+
 - A Supabase project with the schema migrations from `supabase/migrations/` applied
 
 ### Setup
 
 ```bash
-nvm use 22
-git clone https://github.com/anguspersonal/signal-board.git
-cd signal-board
-npm ci
+python3.11 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+cp .env.example .env.local
 ```
 
-Create `.env.local` in the project root:
+Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` names) in `.env.local`.
+
+### Commands
 
 ```bash
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key_here
-
-# Optional logging toggles (errors are always logged)
-NEXT_PUBLIC_DEBUG=false
-NEXT_PUBLIC_VERBOSE=false
-```
-
-### Common Commands
-
-```bash
-npm run dev          # Start local Next.js dev server
-npm run lint         # Run ESLint across src/
-npm run type-check   # Run TypeScript compiler check (tsc --noEmit)
-npm test             # Run lint, type-check, and Jest unit tests
-npm run test:e2e     # Run Playwright E2E & accessibility tests
-npm run build        # Production build
+.venv/bin/uvicorn signal_board.main:app --reload   # Local dev server (http://127.0.0.1:8000)
+.venv/bin/pytest -v                                # Run test suite
+.venv/bin/ruff check api signal_board tests_py     # Lint Python code
 ```
 
 ---
 
-## License & Ownership
+## Deploying to Vercel
 
-This repository is proprietary and maintained publicly for evaluation, transparency, and portfolio purposes only. See [`LICENSE`](LICENSE) for full terms.
-
-All rights reserved © 2025 Angus Hally. For inquiries, contact `hello@angushally.com`.
+`vercel.json` routes all requests to `api/index.py` (Vercel's Python ASGI runtime) and installs dependencies from `requirements.txt`. Existing `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` environment variables on Vercel work without renaming.

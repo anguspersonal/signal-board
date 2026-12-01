@@ -1,0 +1,12 @@
+{% if startups %}
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {% for startup in startups %}
+    {% include "partials/startup_card.html" %}
+  {% endfor %}
+</div>
+{% else %}
+<div class="sb-card rounded-xl p-10 text-center space-y-2">
+  <p class="text-sm font-medium">No startups match the current filters.</p>
+  <p class="text-xs text-zinc-500">Try clearing a filter or adding a new startup.</p>
+</div>
+{% endif %}

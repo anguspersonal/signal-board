@@ -1,0 +1,95 @@
+{% macro render_comment(node, depth) %}
+<div class="{% if depth > 0 %}ml-4 sm:ml-6 border-l-2 border-zinc-200 dark:border-zinc-800 pl-3 sm:pl-4{% endif %} space-y-2">
+  <div class="rounded-lg border border-zinc-200 dark:border-zinc-800 p-3 space-y-2">
+    <div class="flex items-center justify-between gap-2 text-xs text-zinc-500">
+      <span class="font-medium text-zinc-900 dark:text-zinc-100">
+        {% if node.is_deleted %}[deleted]{% else %}{{ node.author.name if node.author and node.author.name else "Member" }}{% endif %}
+      </span>
+      <span>{{ node.created_at | short_date }}</span>
+    </div>
+
+    <p class="text-sm whitespace-pre-line {% if node.is_deleted %}italic text-zinc-400{% endif %}">{{ node.content }}</p>
+
+    {% if not node.is_deleted %}
+    <div class="flex items-center gap-3 text-xs">
+      <div class="inline-flex items-center gap-1">
+        <form hx-post="/partials/startups/{{ startup_id }}/comments/{{ node.id }}/vote" hx-target="#comment-thread" hx-swap="outerHTML">
+          <input type="hidden" name="value" value="1" />
+          <input type="hidden" name="sort" value="{{ comment_sort }}" />
+          <button type="submit" class="px-1.5 py-0.5 rounded {% if node.my_vote == 1 %}bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900{% else %}hover:bg-zinc-100 dark:hover:bg-zinc-900{% endif %}">&#9650;</button>
+        </form>
+        <span class="font-semibold min-w-[1.25rem] text-center">{{ node.score }}</span>
+        <form hx-post="/partials/startups/{{ startup_id }}/comments/{{ node.id }}/vote" hx-target="#comment-thread" hx-swap="outerHTML">
+          <input type="hidden" name="value" value="-1" />
+          <input type="hidden" name="sort" value="{{ comment_sort }}" />
+          <button type="submit" class="px-1.5 py-0.5 rounded {% if node.my_vote == -1 %}bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900{% else %}hover:bg-zinc-100 dark:hover:bg-zinc-900{% endif %}">&#9660;</button>
+        </form>
+      </div>
+
+      {% if depth < MAX_COMMENT_DEPTH %}
+      <details class="inline">
+        <summary class="cursor-pointer text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">Reply</summary>
+        <form hx-post="/partials/startups/{{ startup_id }}/comments" hx-target="#comment-thread" hx-swap="outerHTML" class="mt-2 space-y-2">
+          <input type="hidden" name="parent_comment_id" value="{{ node.id }}" />
+          <input type="hidden" name="sort" value="{{ comment_sort }}" />
+          <textarea name="content" rows="2" required placeholder="Write a reply..."
+                    class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-2.5 py-1.5 text-sm"></textarea>
+          <button type="submit" class="rounded-md bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 px-3 py-1 text-xs font-medium">
+            Post reply
+          </button>
+        </form>
+      </details>
+      {% endif %}
+
+      {% if user and node.user_id == user.id %}
+      <form hx-post="/partials/startups/{{ startup_id }}/comments/{{ node.id }}/delete" hx-target="#comment-thread" hx-swap="outerHTML">
+        <input type="hidden" name="sort" value="{{ comment_sort }}" />
+        <button type="submit" class="text-red-600 hover:underline">Delete</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  {% for child in node.children %}
+    {{ render_comment(child, depth + 1) }}
+  {% endfor %}
+</div>
+{% endmacro %}
+
+<section id="comment-thread" class="sb-card rounded-xl p-6 space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-lg font-semibold">Discussion</h2>
+    <div class="flex items-center gap-1 text-xs">
+      {% for s in ['top', 'new', 'old'] %}
+      <button
+        type="button"
+        hx-get="/partials/startups/{{ startup_id }}/comments?sort={{ s }}"
+        hx-target="#comment-thread"
+        hx-swap="outerHTML"
+        class="rounded-md px-2.5 py-1 capitalize {% if comment_sort == s %}bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900{% else %}text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-900{% endif %}">
+        {{ s }}
+      </button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <form hx-post="/partials/startups/{{ startup_id }}/comments" hx-target="#comment-thread" hx-swap="outerHTML" class="space-y-2">
+    <input type="hidden" name="sort" value="{{ comment_sort }}" />
+    <textarea name="content" rows="3" required placeholder="Share your perspective or ask a question..."
+              class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2 text-sm"></textarea>
+    <button type="submit" class="rounded-md bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 px-4 py-1.5 text-xs font-medium">
+      Post comment
+    </button>
+  </form>
+
+  <div class="space-y-4">
+    {% if comments %}
+      {% for comment in comments %}
+        {{ render_comment(comment, 0) }}
+      {% endfor %}
+    {% else %}
+      <p class="text-sm text-zinc-500">No comments yet. Start the discussion above.</p>
+    {% endif %}
+  </div>
+</section>

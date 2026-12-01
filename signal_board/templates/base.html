@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Signal Board{% endblock %}</title>
+  <script>
+    (function () {
+      const saved = localStorage.getItem('sb-theme');
+      if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body class="min-h-screen antialiased">
+  {% if user %}
+  <div class="flex min-h-screen">
+    <!-- Desktop side navigation -->
+    <aside class="hidden md:flex md:w-60 md:flex-col border-r border-zinc-200 dark:border-zinc-800 px-4 py-6 justify-between">
+      <div class="space-y-6">
+        <a href="/dashboard" class="flex items-center gap-2 px-2 text-lg font-semibold tracking-tight">
+          <span class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 text-xs font-bold">SB</span>
+          <span>Signal Board</span>
+        </a>
+        <nav class="space-y-1 text-sm">
+          {% set nav_items = [
+            ('dashboard', '/dashboard', 'Dashboard'),
+            ('startups', '/startups', 'Startups'),
+            ('feed', '/feed', 'Feed'),
+            ('network', '/network', 'Network'),
+            ('profile', '/profile', 'Profile'),
+            ('settings', '/settings', 'Settings'),
+          ] %}
+          {% for key, href, label in nav_items %}
+          <a href="{{ href }}"
+             class="block rounded-md px-3 py-2 font-medium transition-colors {% if active_nav == key %}bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900{% else %}text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900{% endif %}">
+            {{ label }}
+          </a>
+          {% endfor %}
+        </nav>
+      </div>
+      <div class="space-y-3 border-t border-zinc-200 dark:border-zinc-800 pt-4">
+        <div class="px-2 text-xs text-zinc-500 truncate">{{ user.name or user.email }}</div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleTheme()" class="flex-1 rounded-md border border-zinc-200 dark:border-zinc-800 px-2.5 py-1.5 text-xs font-medium hover:bg-zinc-100 dark:hover:bg-zinc-900">
+            Toggle theme
+          </button>
+          <form method="post" action="/logout">
+            <button type="submit" class="rounded-md border border-zinc-200 dark:border-zinc-800 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950">
+              Sign out
+            </button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="flex-1 pb-20 md:pb-8">
+      <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+
+  <!-- Mobile bottom navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 flex md:hidden justify-around border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 py-2 text-xs">
+    <a href="/dashboard" class="{% if active_nav == 'dashboard' %}font-semibold{% else %}text-zinc-500{% endif %}">Dashboard</a>
+    <a href="/startups" class="{% if active_nav == 'startups' %}font-semibold{% else %}text-zinc-500{% endif %}">Startups</a>
+    <a href="/feed" class="{% if active_nav == 'feed' %}font-semibold{% else %}text-zinc-500{% endif %}">Feed</a>
+    <a href="/network" class="{% if active_nav == 'network' %}font-semibold{% else %}text-zinc-500{% endif %}">Network</a>
+    <a href="/profile" class="{% if active_nav == 'profile' %}font-semibold{% else %}text-zinc-500{% endif %}">Profile</a>
+  </nav>
+
+  <!-- HTMX slide-over drawer target -->
+  <div id="drawer-root"></div>
+  {% else %}
+  <main class="min-h-screen">
+    {% block public_content %}{% endblock %}
+  </main>
+  {% endif %}
+
+  <script>
+    function toggleTheme() {
+      const root = document.documentElement;
+      const isDark = root.classList.toggle('dark');
+      localStorage.setItem('sb-theme', isDark ? 'dark' : 'light');
+    }
+    function closeDrawer() {
+      const root = document.getElementById('drawer-root');
+      if (root) root.innerHTML = '';
+    }
+  </script>
+</body>
+</html>

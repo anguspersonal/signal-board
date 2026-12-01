@@ -1,0 +1,18 @@
+<div id="engagement-buttons-{{ startup.id }}" class="flex flex-wrap gap-2">
+  <button
+    type="button"
+    hx-post="/partials/startups/{{ startup.id }}/engage/saved"
+    hx-target="#engagement-buttons-{{ startup.id }}"
+    hx-swap="outerHTML"
+    class="rounded-md border px-3 py-1.5 text-xs font-medium transition-colors {% if startup.saved %}bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-900{% else %}border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-900{% endif %}">
+    {% if startup.saved %}Saved{% else %}Save{% endif %}
+  </button>
+  <button
+    type="button"
+    hx-post="/partials/startups/{{ startup.id }}/engage/interest"
+    hx-target="#engagement-buttons-{{ startup.id }}"
+    hx-swap="outerHTML"
+    class="rounded-md border px-3 py-1.5 text-xs font-medium transition-colors {% if startup.interested %}bg-green-600 text-white border-green-600{% else %}border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-900{% endif %}">
+    {% if startup.interested %}Interested{% else %}Signal interest{% endif %}
+  </button>
+</div>

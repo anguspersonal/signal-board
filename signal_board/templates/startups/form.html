@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ submit_label }} | Signal Board{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl space-y-6">
+  <h1 class="text-2xl font-bold tracking-tight">{{ submit_label }}</h1>
+
+  <form method="post" action="{{ action_url }}" enctype="multipart/form-data" class="sb-card rounded-xl p-6 space-y-4">
+    <div>
+      <label class="block text-xs font-medium text-zinc-500 mb-1" for="name">Startup name</label>
+      <input id="name" name="name" type="text" required value="{{ startup.name if startup else '' }}"
+             class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2 text-sm" />
+    </div>
+
+    <div>
+      <label class="block text-xs font-medium text-zinc-500 mb-1" for="summary">One-line summary</label>
+      <input id="summary" name="summary" type="text" value="{{ startup.summary if startup and startup.summary else '' }}"
+             class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2 text-sm" />
+    </div>
+
+    <div>
+      <label class="block text-xs font-medium text-zinc-500 mb-1" for="description">Description (Markdown supported)</label>
+      <textarea id="description" name="description" rows="5"
+                class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2 text-sm">{{ startup.description if startup and startup.description else '' }}</textarea>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label class="block text-xs font-medium text-zinc-500 mb-1" for="status">Status</label>
+        <select id="status" name="status" class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2 text-sm">
+          {% for key, meta in STARTUP_STATUSES.items() %}
+          <option value="{{ key }}" {% if startup and startup.status == key %}selected{% endif %}>{{ meta.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-zinc-500 mb-1" for="visibility">Visibility</label>
+        <select id="visibility" name="visibility" class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2 text-sm">
+          {% for val, label in VISIBILITY_OPTIONS %}
+          <option value="{{ val }}" {% if startup and startup.visibility == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label class="block text-xs font-medium text-zinc-500 mb-1" for="website_url">Website URL</label>
+        <input id="website_url" name="website_url" type="url" value="{{ startup.website_url if startup and startup.website_url else '' }}"
+               class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-zinc-500 mb-1" for="tags">Tags (comma-separated)</label>
+        <input id="tags" name="tags" type="text" value="{{ startup.tags | join(', ') if startup and startup.tags else '' }}"
+               class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2 text-sm" />
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-xs font-medium text-zinc-500 mb-1" for="asks_and_opportunities">Asks &amp; opportunities</label>
+      <textarea id="asks_and_opportunities" name="asks_and_opportunities" rows="2"
+                class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2 text-sm">{{ startup.asks_and_opportunities if startup and startup.asks_and_opportunities else '' }}</textarea>
+    </div>
+
+    <div>
+      <label class="block text-xs font-medium text-zinc-500 mb-1" for="your_involvement">Your involvement</label>
+      <input id="your_involvement" name="your_involvement" type="text" value="{{ startup.your_involvement if startup and startup.your_involvement else '' }}"
+             class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2 text-sm" />
+    </div>
+
+    <div>
+      <label class="block text-xs font-medium text-zinc-500 mb-1" for="logo">Logo (optional)</label>
+      <input id="logo" name="logo" type="file" accept="image/*" class="text-sm" />
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2">
+      <a href="/startups" class="rounded-md border border-zinc-300 dark:border-zinc-700 px-4 py-2 text-sm">Cancel</a>
+      <button type="submit" class="rounded-md bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 px-4 py-2 text-sm font-medium">
+        {{ submit_label }}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

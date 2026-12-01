@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Not found | Signal Board{% endblock %}
+
+{% block content %}
+<div class="py-20 text-center space-y-4">
+  <h1 class="text-3xl font-bold">Page not found</h1>
+  <p class="text-sm text-zinc-500">The page or startup you requested does not exist or you do not have access.</p>
+  <a href="/dashboard" class="inline-block rounded-md bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 px-4 py-2 text-sm font-medium">
+    Back to dashboard
+  </a>
+</div>
+{% endblock %}
+
+{% block public_content %}
+<div class="py-20 text-center space-y-4">
+  <h1 class="text-3xl font-bold">Page not found</h1>
+  <a href="/" class="inline-block rounded-md bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 px-4 py-2 text-sm font-medium">
+    Go home
+  </a>
+</div>
+{% endblock %}

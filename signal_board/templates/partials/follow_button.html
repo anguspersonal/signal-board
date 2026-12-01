@@ -1,0 +1,9 @@
+<button
+  id="follow-btn-{{ member_id }}"
+  type="button"
+  hx-post="/partials/network/{{ member_id }}/follow"
+  hx-target="#follow-btn-{{ member_id }}"
+  hx-swap="outerHTML"
+  class="rounded-md border px-3 py-1.5 text-xs font-medium {% if is_following %}bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-900{% else %}border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-900{% endif %}">
+  {% if is_following %}Following{% else %}Follow{% endif %}
+</button>

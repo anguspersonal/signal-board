@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Startups | Signal Board{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Startups</h1>
+      <p class="text-sm text-zinc-500">Explore and evaluate startups across your network.</p>
+    </div>
+    <a href="/startups/new" class="rounded-md bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 px-4 py-2 text-sm font-medium">
+      New startup
+    </a>
+  </div>
+
+  <form
+    hx-get="/partials/startups/grid"
+    hx-target="#startup-grid"
+    hx-trigger="change, keyup delay:250ms from:input[name='q']"
+    hx-push-url="/startups"
+    class="sb-card rounded-xl p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <input
+      type="search"
+      name="q"
+      value="{{ filters.q or '' }}"
+      placeholder="Search name, summary, tag..."
+      class="lg:col-span-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-1.5 text-sm" />
+
+    <select name="status" class="rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-2.5 py-1.5 text-sm">
+      <option value="">All statuses</option>
+      {% for key, meta in STARTUP_STATUSES.items() %}
+      <option value="{{ key }}" {% if key in filters.status %}selected{% endif %}>{{ meta.label }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="visibility" class="rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-2.5 py-1.5 text-sm">
+      <option value="">All visibility</option>
+      {% for val, label in VISIBILITY_OPTIONS %}
+      <option value="{{ val }}" {% if val in filters.visibility %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="sort_by" class="rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-2.5 py-1.5 text-sm">
+      <option value="created_at" {% if filters.sort_by == 'created_at' %}selected{% endif %}>Newest</option>
+      <option value="avg_rating" {% if filters.sort_by == 'avg_rating' %}selected{% endif %}>Highest rated</option>
+      <option value="name" {% if filters.sort_by == 'name' %}selected{% endif %}>Name</option>
+    </select>
+  </form>
+
+  <div id="startup-grid">
+    {% include "partials/startup_grid.html" %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Signal Board | Sign in{% endblock %}
+
+{% block public_content %}
+<div class="mx-auto flex min-h-screen max-w-5xl flex-col justify-center px-6 py-12 lg:flex-row lg:items-center lg:gap-16">
+  <div class="mb-10 flex-1 space-y-4 lg:mb-0">
+    <div class="inline-flex items-center gap-2 rounded-full border border-zinc-200 dark:border-zinc-800 px-3 py-1 text-xs font-medium">
+      Signal Board
+    </div>
+    <h1 class="text-4xl font-bold tracking-tight">Structured startup evaluation for trusted networks.</h1>
+    <p class="text-zinc-600 dark:text-zinc-400">
+      Score ventures across six dimensions, track deal flow with collaborators, and discuss opportunities in nested threads.
+    </p>
+  </div>
+
+  <div class="sb-card w-full max-w-md rounded-xl p-6 shadow-sm space-y-6">
+    {% if error %}
+    <div class="rounded-md bg-red-50 dark:bg-red-950 p-3 text-sm text-red-700 dark:text-red-300">{{ error }}</div>
+    {% endif %}
+    {% if notice %}
+    <div class="rounded-md bg-green-50 dark:bg-green-950 p-3 text-sm text-green-700 dark:text-green-300">{{ notice }}</div>
+    {% endif %}
+
+    <form method="post" action="/login" class="space-y-4">
+      <h2 class="text-lg font-semibold">Sign in</h2>
+      <div>
+        <label class="block text-xs font-medium text-zinc-500 mb-1" for="login-email">Email</label>
+        <input id="login-email" name="email" type="email" required
+               class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-zinc-500 mb-1" for="login-password">Password</label>
+        <input id="login-password" name="password" type="password" required
+               class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2 text-sm" />
+      </div>
+      <button type="submit" class="w-full rounded-md bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 py-2 text-sm font-medium">
+        Sign in
+      </button>
+    </form>
+
+    <div class="border-t border-zinc-200 dark:border-zinc-800 pt-4">
+      <form method="post" action="/magic-link" class="space-y-3">
+        <p class="text-xs font-medium text-zinc-500">Or sign in with a magic link</p>
+        <div class="flex gap-2">
+          <input name="email" type="email" required placeholder="you@example.com"
+                 class="flex-1 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-1.5 text-sm" />
+          <button type="submit" class="rounded-md border border-zinc-300 dark:border-zinc-700 px-3 py-1.5 text-sm font-medium">
+            Send link
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <details class="border-t border-zinc-200 dark:border-zinc-800 pt-4">
+      <summary class="cursor-pointer text-xs font-medium text-zinc-500">Create a new account</summary>
+      <form method="post" action="/signup" class="mt-3 space-y-3">
+        <input name="name" type="text" placeholder="Full name"
+               class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-1.5 text-sm" />
+        <input name="email" type="email" required placeholder="Email"
+               class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-1.5 text-sm" />
+        <input name="password" type="password" required minlength="6" placeholder="Password (min 6 chars)"
+               class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-1.5 text-sm" />
+        <button type="submit" class="w-full rounded-md border border-zinc-300 dark:border-zinc-700 py-1.5 text-sm font-medium">
+          Sign up
+        </button>
+      </form>
+    </details>
+  </div>
+</div>
+{% endblock %}
