@@ -1,5 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "buildCommand": null,
+  "installCommand": null,
+  "outputDirectory": null,
   "regions": ["iad1"],
   "functions": {
     "api/index.py": {
